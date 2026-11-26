@@ -1,0 +1,658 @@
+"use client";
+
+import {
+  ArrowLeft,
+  ArrowRight,
+  Search,
+  Check,
+  Cpu,
+  Monitor,
+  Moon,
+  Sun,
+  ChevronsUpDown,
+  FolderOpen,
+  Globe,
+  LayoutDashboard,
+  ListChecks,
+  Loader2,
+  Menu,
+  MessageSquareText,
+  Plus,
+  Settings,
+  TriangleAlert,
+  Wrench,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
+import { buttonClass } from "@/components/button-class";
+
+export function SubmitButton({
+  children,
+  pendingText,
+  className = "",
+  variant = "primary",
+  size = "md",
+  confirm,
+  title,
+}: {
+  children: ReactNode;
+  pendingText?: string;
+  className?: string;
+  variant?: "primary" | "secondary" | "danger" | "ghost";
+  size?: "sm" | "md";
+  confirm?: string;
+  title?: string;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      title={title}
+      onClick={(e) => {
+        if (confirm && !window.confirm(confirm)) e.preventDefault();
+      }}
+      className={`${buttonClass(variant, size)} ${className}`}
+    >
+      {pending ? (
+        <>
+          <Loader2 aria-hidden className="size-3.5 animate-spin" />
+          {pendingText ?? "Working…"}
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  );
+}
+
+type Job = {
+  id: string;
+  kind: string;
+  status: "queued" | "running" | "done" | "error";
+  progressDone: number;
+  progressTotal: number;
+  message: string | null;
+  error: string | null;
+  finishedAt: string | null;
+};
+
+const JOB_LABEL: Record<string, string> = {
+  full: "Run all",
+  run: "Answering prompts",
+  extract: "Extracting claims",
+  group: "Grouping claims",
+  crawl: "Fetching evidence",
+  judge: "Checking claims",
+  judge_all: "Re-checking all claims",
+};
+
+const subscribeWide = (cb: () => void) => {
+  const m = window.matchMedia("(min-width: 768px)");
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const isWide = () => window.matchMedia("(min-width: 768px)").matches;
+
+/**
+ * The latest job, polled while one runs; refreshes the page when it ends. Rendered in the
+ * sidebar on wide screens and under the top bar on phones; only the visible one polls.
+ */
+export function JobStatus({ projectId, placement }: { projectId: string; placement: "sidebar" | "mobile" }) {
+  const wide = useSyncExternalStore(subscribeWide, isWide, () => null);
+  const visible = wide === null ? false : placement === "sidebar" ? wide : !wide;
+  const [job, setJob] = useState<Job | null>(null);
+  const [recent, setRecent] = useState(false);
+  const router = useRouter();
+  const lastStatus = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      try {
+        const r = await fetch(`/api/projects/${projectId}/job`, { cache: "no-store" });
+        const { job } = (await r.json()) as { job: Job | null };
+        if (stop) return;
+        setJob(job);
+        setRecent(!!job?.finishedAt && Date.now() - new Date(job.finishedAt).getTime() < 10 * 60_000);
+        const active = job && (job.status === "running" || job.status === "queued");
+        if (lastStatus.current && (lastStatus.current === "running" || lastStatus.current === "queued") && !active) {
+          router.refresh();
+        }
+        lastStatus.current = job?.status ?? null;
+        timer = setTimeout(tick, active ? 1500 : 5000);
+      } catch {
+        timer = setTimeout(tick, 5000);
+      }
+    };
+    tick();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [projectId, router, visible]);
+
+  if (!visible || !job) return null;
+  const active = job.status === "running" || job.status === "queued";
+  if (!active && !recent) return null;
+  const pctDone = job.progressTotal ? Math.round((job.progressDone / job.progressTotal) * 100) : null;
+  const name = JOB_LABEL[job.kind] ?? job.kind.replace(/_/g, " ");
+  return (
+    <div
+      role="status"
+      className={`rounded-lg border p-2.5 text-xs ${job.status === "error" ? "border-bad/40 bg-bad-bg text-bad-fg" : "border-line bg-surface"} ${
+        placement === "mobile" ? "mb-4" : ""
+      }`}
+    >
+      <div className="flex items-center gap-1.5">
+        {active ? (
+          <Loader2 aria-hidden className="size-3.5 animate-spin text-accent" />
+        ) : job.status === "error" ? (
+          <TriangleAlert aria-hidden className="size-3.5" />
+        ) : (
+          <Check aria-hidden className="size-3.5 text-ok" />
+        )}
+        <span className="font-medium">{name}</span>
+        <span className="ml-auto tabular-nums text-muted">
+          {active ? (pctDone !== null ? `${job.progressDone}/${job.progressTotal}` : "starting") : job.status === "done" ? "done" : "failed"}
+        </span>
+      </div>
+      {job.message && <div className="mt-1 truncate text-muted">{job.message}</div>}
+      {active && pctDone !== null && (
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-track">
+          <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pctDone}%` }} />
+        </div>
+      )}
+      {job.error && <div className="mt-1">{job.error}</div>}
+    </div>
+  );
+}
+
+export type AliasRow = { text: string; caseSensitive: boolean };
+
+/** Alias rows with a case-sensitive toggle, serialized into a hidden input. */
+export function AliasEditor({ name, initial }: { name: string; initial: AliasRow[] }) {
+  const [rows, setRows] = useState<AliasRow[]>(initial.length ? initial : [{ text: "", caseSensitive: true }]);
+  const clean = rows.filter((r) => r.text.trim());
+  return (
+    <div className="space-y-2">
+      <input type="hidden" name={name} value={JSON.stringify(clean)} />
+      {rows.map((r, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-2">
+          <input
+            value={r.text}
+            onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+            placeholder="e.g. Neon"
+            className="input min-w-40 flex-1"
+          />
+          <label className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-muted">
+            <input
+              type="checkbox"
+              className="accent-[var(--accent)]"
+              checked={r.caseSensitive}
+              onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, caseSensitive: e.target.checked } : x)))}
+            />
+            Case-sensitive
+          </label>
+          <button type="button" className={buttonClass("ghost", "sm")} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+            Remove
+          </button>
+        </div>
+      ))}
+      <button type="button" className={buttonClass("ghost", "sm")} onClick={() => setRows([...rows, { text: "", caseSensitive: false }])}>
+        <Plus aria-hidden className="size-3.5" /> Add alias
+      </button>
+      <p className="text-xs text-muted">
+        Turn on case-sensitive for brand names that are also everyday words, so &quot;Neon&quot; matches and &quot;neon lights&quot;
+        doesn&apos;t. Domains always match without case.
+      </p>
+    </div>
+  );
+}
+
+/** A prompt row that switches to an inline edit form. Row actions show on hover or focus. */
+export function PromptRow({
+  text,
+  updateAction,
+  deleteAction,
+  extra,
+}: {
+  text: string;
+  updateAction: (fd: FormData) => Promise<void>;
+  deleteAction: () => Promise<void>;
+  extra?: ReactNode;
+}) {
+  const [editing, setEditing] = useState(false);
+  if (editing) {
+    return (
+      <form
+        action={async (fd) => {
+          await updateAction(fd);
+          setEditing(false);
+        }}
+        className="flex flex-col gap-2 sm:flex-row"
+      >
+        <textarea name="text" defaultValue={text} rows={2} className="input flex-1" required minLength={3} />
+        <div className="flex gap-2">
+          <SubmitButton pendingText="Saving…">Save</SubmitButton>
+          <button type="button" className={buttonClass("ghost")} onClick={() => setEditing(false)}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    );
+  }
+  return (
+    <div className="group/row flex flex-col gap-1 sm:flex-row sm:items-center">
+      <div className="flex-1">{text}</div>
+      <div className="flex items-center gap-0.5 transition-opacity sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+        {extra}
+        <button type="button" className={buttonClass("ghost", "sm")} onClick={() => setEditing(true)}>
+          Edit
+        </button>
+        <form action={deleteAction}>
+          <SubmitButton variant="ghost" size="sm" pendingText="Deleting…" confirm="Delete this prompt? Its past runs are kept.">
+            Delete
+          </SubmitButton>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Keyboard triage for rows marked with `data-triage-row` and `data-href`.
+ * j / k (or arrows) move, Enter opens the row, a / x submit its `form[data-mark=…]`,
+ * Esc goes to `closeHref` (closes the side panel). The active row survives refreshes by index.
+ */
+export function TriageKeys({ children, closeHref }: { children: ReactNode; closeHref?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const index = useRef(-1);
+  const router = useRouter();
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const rows = () => [...el.querySelectorAll<HTMLElement>("[data-triage-row]")];
+    // Start on the row that is open in the panel, if any.
+    const open = rows().findIndex((r) => r.dataset.open === "true");
+    if (open >= 0) index.current = open;
+    const paint = (scroll: boolean) => {
+      const list = rows();
+      if (index.current >= list.length) index.current = list.length - 1;
+      list.forEach((r, i) => {
+        const on = i === index.current;
+        if (on) r.setAttribute("data-active", "true");
+        else r.removeAttribute("data-active");
+        if (on && scroll) r.scrollIntoView({ block: "nearest" });
+      });
+    };
+    paint(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      if (e.key === "Escape" && closeHref) {
+        router.push(closeHref, { scroll: false });
+        e.preventDefault();
+        return;
+      }
+      const list = rows();
+      if (!list.length) return;
+      const row = list[index.current];
+      if (e.key === "j" || e.key === "ArrowDown") index.current = Math.min(list.length - 1, index.current + 1);
+      else if (e.key === "k" || e.key === "ArrowUp") index.current = Math.max(0, index.current - 1);
+      else if (e.key === "Enter" && row?.dataset.href) router.push(row.dataset.href, { scroll: false });
+      else if ((e.key === "a" || e.key === "x") && row) {
+        row.querySelector<HTMLFormElement>(`form[data-mark="${e.key === "a" ? "accurate" : "inaccurate"}"]`)?.requestSubmit();
+      } else return;
+      e.preventDefault();
+      paint(true);
+    };
+    const observer = new MutationObserver(() => paint(false));
+    observer.observe(el, { childList: true, subtree: true });
+    document.addEventListener("keydown", onKey);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [router, closeHref]);
+
+  return <div ref={box}>{children}</div>;
+}
+
+/* ---------- App shell ---------- */
+
+export type ShellProject = { id: string; name: string; websiteUrl: string };
+
+type NavEntry = { path: string; name: string; icon: typeof LayoutDashboard; also?: string[] };
+
+/** Project navigation in groups, like reference app: what the models say, then the fact-check. */
+const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
+  {
+    label: "Visibility",
+    items: [
+      { path: "", name: "Overview", icon: LayoutDashboard },
+      { path: "/prompts", name: "Answers", icon: MessageSquareText, also: ["/runs"] },
+    ],
+  },
+  {
+    label: "Fact-check",
+    items: [
+      { path: "/claims", name: "Claims", icon: ListChecks },
+      { path: "/fixes", name: "Fixes", icon: Wrench },
+      { path: "/sources", name: "Sources", icon: Globe },
+    ],
+  },
+];
+
+function isActive(pathname: string, base: string, path: string, also: string[] = []) {
+  return path === "" ? pathname === base : [path, ...also].some((x) => pathname === base + x || pathname.startsWith(`${base}${x}/`));
+}
+
+function NavItem({
+  href,
+  icon: Icon,
+  name,
+  active,
+  count,
+}: {
+  href: string;
+  icon: typeof LayoutDashboard;
+  name: string;
+  active: boolean;
+  count?: number;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] ${
+        active ? "bg-selected font-medium text-foreground" : "text-muted hover:bg-hover hover:text-foreground"
+      }`}
+    >
+      <Icon aria-hidden className={`size-4 ${active ? "text-foreground" : "text-subtle"}`} strokeWidth={1.75} />
+      <span className="flex-1">{name}</span>
+      {!!count && (
+        <span className="min-w-5 rounded-full bg-bad-bg px-1.5 text-center text-[11px] leading-5 font-medium tabular-nums text-bad-fg">{count}</span>
+      )}
+    </Link>
+  );
+}
+
+function initial(name: string) {
+  return name.trim().charAt(0).toUpperCase() || "?";
+}
+
+function ProjectAvatar({ name }: { name: string }) {
+  return (
+    <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-[5px] bg-foreground text-[11px] font-semibold text-surface">
+      {initial(name)}
+    </span>
+  );
+}
+
+/** Project switcher: the current project, opening a list of the others. */
+function ProjectSwitcher({ projects, currentId }: { projects: ShellProject[]; currentId?: string }) {
+  const pathname = usePathname();
+  const ref = useRef<HTMLDetailsElement>(null);
+  const current = projects.find((p) => p.id === currentId);
+  useEffect(() => {
+    if (ref.current) ref.current.open = false;
+  }, [pathname]);
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
+    };
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, []);
+  return (
+    <details ref={ref} className="relative">
+      <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-md px-2 hover:bg-hover [&::-webkit-details-marker]:hidden">
+        {current ? <ProjectAvatar name={current.name} /> : <FolderOpen aria-hidden className="size-4 text-subtle" />}
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{current?.name ?? "All projects"}</span>
+        <ChevronsUpDown aria-hidden className="size-3.5 text-subtle" />
+      </summary>
+      <div className="absolute left-0 right-0 z-30 mt-1 min-w-56 rounded-lg border border-line bg-surface p-1 shadow-float">
+        <div className="px-2 py-1.5 text-xs font-medium text-muted">Projects</div>
+        {projects.map((p) => (
+          <Link key={p.id} href={`/projects/${p.id}`} className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-hover">
+            <ProjectAvatar name={p.name} />
+            <span className="min-w-0 flex-1 truncate">{p.name}</span>
+            {p.id === currentId && <Check aria-hidden className="size-3.5 text-accent" />}
+          </Link>
+        ))}
+        <div className="my-1 h-px bg-line" />
+        <Link href="/" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-foreground">
+          <FolderOpen aria-hidden className="size-4" strokeWidth={1.75} /> All projects
+        </Link>
+        <Link href="/projects/new" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-foreground">
+          <Plus aria-hidden className="size-4" strokeWidth={1.75} /> New project
+        </Link>
+      </div>
+    </details>
+  );
+}
+
+function NavList({ projectId, fixes }: { projectId?: string; fixes?: number }) {
+  const pathname = usePathname();
+  if (!projectId)
+    return (
+      <nav aria-label="Main" className="space-y-0.5">
+        <NavItem href="/" icon={FolderOpen} name="Projects" active={pathname === "/" || pathname === "/projects/new"} />
+        <NavItem href="/models" icon={Cpu} name="Models" active={pathname === "/models"} />
+      </nav>
+    );
+  const base = `/projects/${projectId}`;
+  return (
+    <nav aria-label="Project" className="space-y-4">
+      <Link href="/" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-foreground">
+        <ArrowLeft aria-hidden className="size-4 text-subtle" strokeWidth={1.75} /> All projects
+      </Link>
+      {NAV_GROUPS.map((g) => (
+        <div key={g.label} className="space-y-0.5">
+          <div className="px-2 pb-1 text-[11px] font-medium text-subtle">{g.label}</div>
+          {g.items.map((n) => (
+            <NavItem
+              key={n.name}
+              href={base + n.path}
+              icon={n.icon}
+              name={n.name}
+              active={isActive(pathname, base, n.path, n.also)}
+              count={n.path === "/fixes" ? fixes : undefined}
+            />
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+type Theme = "light" | "dark" | "system";
+const THEMES: Array<{ value: Theme; label: string; icon: typeof Sun }> = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
+];
+
+const readTheme = (): Theme => {
+  const t = document.documentElement.dataset.theme;
+  return t === "light" || t === "dark" ? t : "system";
+};
+const subscribeTheme = (cb: () => void) => {
+  const o = new MutationObserver(cb);
+  o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => o.disconnect();
+};
+
+function applyTheme(t: Theme) {
+  const root = document.documentElement;
+  if (t === "system") root.removeAttribute("data-theme");
+  else root.setAttribute("data-theme", t);
+  try {
+    if (t === "system") localStorage.removeItem("mpw-theme");
+    else localStorage.setItem("mpw-theme", t);
+  } catch {
+    // Storage can be unavailable (private mode); the switch still works for this page.
+  }
+}
+
+/** Light / Dark / System. Saved in this browser; System follows the operating system. */
+export function ThemeSwitch() {
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "system" as Theme);
+  const set = applyTheme;
+  return (
+    <div role="group" aria-label="Theme" className="inline-flex gap-0.5 rounded-md bg-hover p-0.5">
+      {THEMES.map((t) => (
+        <button
+          key={t.value}
+          type="button"
+          aria-pressed={theme === t.value}
+          title={t.label}
+          onClick={() => set(t.value)}
+          className={`grid size-6 place-items-center rounded ${theme === t.value ? "bg-surface text-foreground shadow-raised" : "text-subtle hover:text-foreground"}`}
+        >
+          <t.icon aria-hidden className="size-3.5" strokeWidth={1.75} />
+          <span className="sr-only">{t.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SettingsLink({ projectId }: { projectId?: string }) {
+  const pathname = usePathname();
+  if (!projectId) return null;
+  const href = `/projects/${projectId}/settings`;
+  return <NavItem href={href} icon={Settings} name="Settings" active={pathname === href} />;
+}
+
+/** Left sidebar on wide screens: dimmer than the page so the content leads. */
+export function Sidebar({ projects, projectId, fixes }: { projects: ShellProject[]; projectId?: string; fixes?: number }) {
+  return (
+    <div className="hidden w-[232px] shrink-0 bg-sidebar md:block">
+    <aside className="sticky top-0 flex h-dvh flex-col gap-4 px-3 py-3">
+      <ProjectSwitcher projects={projects} currentId={projectId} />
+      <NavList projectId={projectId} fixes={fixes} />
+      <div className="mt-auto space-y-3">
+        {projectId && <JobStatus projectId={projectId} placement="sidebar" />}
+        <SettingsLink projectId={projectId} />
+        <div className="flex items-center justify-between gap-2 border-t border-line px-2 pt-3">
+          <span className="text-[11px] font-medium text-subtle">Mini Promptwatch</span>
+          <ThemeSwitch />
+        </div>
+      </div>
+    </aside>
+    </div>
+  );
+}
+
+/** Top bar on phones: project switcher and a menu with the same items as the sidebar. */
+export function MobileBar({ projects, projectId, fixes }: { projects: ShellProject[]; projectId?: string; fixes?: number }) {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
+  return (
+    <div className="sticky top-0 z-20 border-b border-line bg-sidebar/95 backdrop-blur md:hidden">
+      <div className="flex h-12 items-center gap-2 px-3">
+        <div className="min-w-0 flex-1">
+          <ProjectSwitcher projects={projects} currentId={projectId} />
+        </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={open ? "Close menu" : "Open menu"}
+          onClick={() => setOpen(!open)}
+          className={buttonClass("ghost")}
+        >
+          {open ? <X className="size-4" /> : <Menu className="size-4" />}
+        </button>
+      </div>
+      {open && (
+        <div className="space-y-1 border-t border-line px-3 py-2">
+          <NavList projectId={projectId} fixes={fixes} />
+          <SettingsLink projectId={projectId} />
+          <div className="flex justify-end pt-1">
+            <ThemeSwitch />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export type DirectoryProject = {
+  id: string;
+  name: string;
+  site: string;
+  prompts: number;
+  answers: number;
+  claims: number;
+  lastRun: string | null;
+};
+
+/** The project directory: a search box and one card per project (reference app pattern). */
+export function ProjectDirectory({ projects }: { projects: DirectoryProject[] }) {
+  const [q, setQ] = useState("");
+  const shown = projects.filter((p) => `${p.name} ${p.site}`.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <div className="space-y-4">
+      {projects.length > 3 && (
+        <div className="relative max-w-sm">
+          <Search aria-hidden className="pointer-events-none absolute top-2 left-2.5 size-4 text-subtle" />
+          <input aria-label="Search projects" placeholder="Search projects…" value={q} onChange={(e) => setQ(e.target.value)} className="input w-full !pl-8" />
+        </div>
+      )}
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {shown.map((p) => (
+          <li key={p.id}>
+            <Link
+              href={`/projects/${p.id}`}
+              className="group flex h-full min-w-0 flex-col gap-5 rounded-[10px] border border-line p-5 hover:border-line-strong hover:bg-panel"
+            >
+              <div className="flex items-start justify-between">
+                <span aria-hidden className="grid size-10 place-items-center rounded-md border border-line bg-panel text-base font-semibold">
+                  {p.name.trim().charAt(0).toUpperCase()}
+                </span>
+                <ArrowRight aria-hidden className="size-4 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-[15px] font-medium">{p.name}</h2>
+                <p className="mt-1.5 flex items-center gap-1.5 truncate text-xs text-muted">
+                  <Globe aria-hidden className="size-3.5 shrink-0" />
+                  {p.site}
+                </p>
+              </div>
+              <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-line pt-4 text-xs">
+                {(
+                  [
+                    ["Prompts", p.prompts],
+                    ["Answers", p.answers],
+                    ["Claims", p.claims],
+                  ] as const
+                ).map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-muted">{k}</dt>
+                    <dd className="mt-0.5 text-sm font-medium tabular-nums">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="-mt-2 text-xs text-muted">{p.lastRun ? `Last run ${p.lastRun}` : "Not run yet"}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {shown.length === 0 && <p className="border-y border-line py-12 text-center text-[13px] text-muted">No projects match “{q}”.</p>}
+    </div>
+  );
+}

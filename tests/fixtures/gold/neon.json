@@ -1,0 +1,156 @@
+{
+  "project": "Neon",
+  "instructions": "Label each claim by hand from neon.com: expected is confirmed, conflicting or inconclusive; deciding_url is the brand page that settles it (optional). Entries with expected null are skipped. Add claims the models actually made (see the Claims tab).",
+  "claims": [
+    {
+      "statement": "Neon has a free plan.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon's free plan includes 0.5 GB of storage per project.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon's Launch plan starts at $5 per month.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon's Scale plan starts at $69 per month.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon scales compute to zero when idle.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon supports database branching.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon supports read replicas.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon supports autoscaling of compute.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon is SOC 2 Type 2 compliant.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon offers HIPAA compliance.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon supports point-in-time restore.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon is compatible with standard Postgres.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon supports the pgvector extension.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon offers a serverless driver for edge runtimes.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon is available on AWS.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon is available on Azure.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon separates storage and compute.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon was acquired by Databricks.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon offers an integration with Vercel.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon supports logical replication.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon's free plan includes up to 100 projects.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon charges for compute by compute-unit hours.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon offers a GDPR data processing agreement.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon supports connection pooling with PgBouncer.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    },
+    {
+      "statement": "Neon has an SLA on paid plans.",
+      "expected": null,
+      "deciding_url": null,
+      "note": ""
+    }
+  ]
+}

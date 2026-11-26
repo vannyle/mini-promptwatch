@@ -1,0 +1,318 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. One warm, low-chroma gray scale (Linear-style) in OKLCH, one blue
+ * accent for links, focus and selection, and softened semantic colours that are only
+ * used for meaning (outcomes, errors). Dark mode regenerates the same roles.
+ *
+ * Gray roles: 1 page · 2 sidebar and subtle fills · 3 hover · 4 selected · 6 borders ·
+ * 7 strong borders · 9 icons · 11 secondary text · 12 primary text.
+ */
+:root {
+  --gray-1: oklch(0.995 0.0015 75);
+  --gray-2: oklch(0.978 0.003 75);
+  --gray-3: oklch(0.958 0.004 75);
+  --gray-4: oklch(0.936 0.005 75);
+  --gray-5: oklch(0.912 0.005 75);
+  --gray-6: oklch(0.89 0.006 75);
+  --gray-7: oklch(0.835 0.007 75);
+  --gray-8: oklch(0.745 0.008 75);
+  --gray-9: oklch(0.6 0.009 75);
+  --gray-10: oklch(0.545 0.009 75);
+  --gray-11: oklch(0.47 0.009 75);
+  --gray-12: oklch(0.215 0.006 75);
+
+  --accent: oklch(0.55 0.17 258);
+  --accent-soft: oklch(0.955 0.025 258);
+  --accent-fg: oklch(0.45 0.16 258);
+
+  --ok: oklch(0.63 0.12 158);
+  --ok-bg: oklch(0.955 0.03 158);
+  --ok-fg: oklch(0.43 0.09 158);
+  --bad: oklch(0.6 0.16 27);
+  --bad-bg: oklch(0.958 0.022 27);
+  --bad-fg: oklch(0.48 0.14 27);
+  --warn: oklch(0.76 0.12 75);
+  --warn-bg: oklch(0.962 0.035 85);
+  --warn-fg: oklch(0.5 0.1 65);
+  --info: oklch(0.64 0.1 235);
+  --info-bg: oklch(0.958 0.02 235);
+  --info-fg: oklch(0.47 0.1 240);
+  --past: oklch(0.6 0.1 300);
+  --past-bg: oklch(0.958 0.02 300);
+  --past-fg: oklch(0.47 0.1 300);
+
+  --shadow-float: 0 1px 2px oklch(0 0 0 / 0.04), 0 8px 24px -6px oklch(0 0 0 / 0.12);
+  --shadow-raised: 0 1px 2px oklch(0 0 0 / 0.06);
+}
+
+/* Dark: follows the system unless the user picked a theme (data-theme on <html>). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --gray-1: oklch(0.178 0.004 75);
+    --gray-2: oklch(0.158 0.004 75);
+    --gray-3: oklch(0.218 0.005 75);
+    --gray-4: oklch(0.248 0.005 75);
+    --gray-5: oklch(0.272 0.006 75);
+    --gray-6: oklch(0.298 0.006 75);
+    --gray-7: oklch(0.355 0.007 75);
+    --gray-8: oklch(0.45 0.008 75);
+    --gray-9: oklch(0.58 0.008 75);
+    --gray-10: oklch(0.64 0.008 75);
+    --gray-11: oklch(0.75 0.007 75);
+    --gray-12: oklch(0.945 0.004 75);
+
+    --accent: oklch(0.68 0.15 258);
+    --accent-soft: oklch(0.29 0.06 258);
+    --accent-fg: oklch(0.8 0.11 258);
+
+    --ok: oklch(0.68 0.12 158);
+    --ok-bg: oklch(0.29 0.045 158);
+    --ok-fg: oklch(0.84 0.09 158);
+    --bad: oklch(0.66 0.15 27);
+    --bad-bg: oklch(0.3 0.06 27);
+    --bad-fg: oklch(0.84 0.09 27);
+    --warn: oklch(0.78 0.12 80);
+    --warn-bg: oklch(0.31 0.05 75);
+    --warn-fg: oklch(0.87 0.1 85);
+    --info: oklch(0.7 0.1 235);
+    --info-bg: oklch(0.3 0.045 240);
+    --info-fg: oklch(0.85 0.07 235);
+    --past: oklch(0.68 0.1 300);
+    --past-bg: oklch(0.3 0.05 300);
+    --past-fg: oklch(0.85 0.07 300);
+
+    --shadow-float: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -8px oklch(0 0 0 / 0.6);
+    --shadow-raised: 0 1px 2px oklch(0 0 0 / 0.4);
+  }
+}
+:root[data-theme="dark"] {
+  --gray-1: oklch(0.178 0.004 75);
+  --gray-2: oklch(0.158 0.004 75);
+  --gray-3: oklch(0.218 0.005 75);
+  --gray-4: oklch(0.248 0.005 75);
+  --gray-5: oklch(0.272 0.006 75);
+  --gray-6: oklch(0.298 0.006 75);
+  --gray-7: oklch(0.355 0.007 75);
+  --gray-8: oklch(0.45 0.008 75);
+  --gray-9: oklch(0.58 0.008 75);
+  --gray-10: oklch(0.64 0.008 75);
+  --gray-11: oklch(0.75 0.007 75);
+  --gray-12: oklch(0.945 0.004 75);
+
+  --accent: oklch(0.68 0.15 258);
+  --accent-soft: oklch(0.29 0.06 258);
+  --accent-fg: oklch(0.8 0.11 258);
+
+  --ok: oklch(0.68 0.12 158);
+  --ok-bg: oklch(0.29 0.045 158);
+  --ok-fg: oklch(0.84 0.09 158);
+  --bad: oklch(0.66 0.15 27);
+  --bad-bg: oklch(0.3 0.06 27);
+  --bad-fg: oklch(0.84 0.09 27);
+  --warn: oklch(0.78 0.12 80);
+  --warn-bg: oklch(0.31 0.05 75);
+  --warn-fg: oklch(0.87 0.1 85);
+  --info: oklch(0.7 0.1 235);
+  --info-bg: oklch(0.3 0.045 240);
+  --info-fg: oklch(0.85 0.07 235);
+  --past: oklch(0.68 0.1 300);
+  --past-bg: oklch(0.3 0.05 300);
+  --past-fg: oklch(0.85 0.07 300);
+
+  --shadow-float: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -8px oklch(0 0 0 / 0.6);
+  --shadow-raised: 0 1px 2px oklch(0 0 0 / 0.4);
+  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@theme inline {
+  /* Roles used across the app. The old names (background, panel, line, muted) map onto the scale. */
+  --color-background: var(--gray-1);
+  --color-surface: var(--gray-1);
+  --color-sidebar: var(--gray-2);
+  --color-panel: var(--gray-2);
+  --color-hover: var(--gray-3);
+  --color-selected: var(--gray-4);
+  --color-track: var(--gray-4);
+  --color-line: var(--gray-6);
+  --color-line-strong: var(--gray-7);
+  --color-subtle: var(--gray-9);
+  --color-muted: var(--gray-11);
+  --color-foreground: var(--gray-12);
+  --color-bar: var(--gray-9);
+
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-fg: var(--ok-fg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-bad-fg: var(--bad-fg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-fg: var(--info-fg);
+  --color-past: var(--past);
+  --color-past-bg: var(--past-bg);
+  --color-past-fg: var(--past-fg);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --shadow-float: var(--shadow-float);
+  --shadow-raised: var(--shadow-raised);
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--gray-1);
+  color: var(--gray-12);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+a,
+button,
+summary {
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out,
+    border-color 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+@layer components {
+  .input {
+    height: 2rem;
+    border: 1px solid var(--gray-6);
+    background: var(--gray-1);
+    border-radius: 6px;
+    padding: 0 0.625rem;
+    font-size: 14px;
+    min-width: 0;
+  }
+  textarea.input {
+    height: auto;
+    padding: 0.375rem 0.625rem;
+  }
+  .input::placeholder {
+    color: var(--gray-9);
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* Tables are the main surface: 40px rows, small muted headers, hover highlight. */
+  .table {
+    width: 100%;
+    font-size: 14px;
+    border-collapse: collapse;
+  }
+  .table th {
+    height: 2.25rem;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--gray-11);
+    background: var(--gray-2);
+    border-bottom: 1px solid var(--gray-6);
+    padding: 0 0.75rem;
+    white-space: nowrap;
+  }
+  .table td {
+    height: 2.5rem;
+    border-bottom: 1px solid var(--gray-5);
+    padding: 0.5rem 0.75rem;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+  }
+  .table th:first-child,
+  .table td:first-child {
+    padding-left: 1rem;
+  }
+  .table th:last-child,
+  .table td:last-child {
+    padding-right: 1rem;
+  }
+  /* Tables sit in a hairline card, like reference app: the card clips the header surface and corners. */
+  .table-card {
+    overflow-x: auto;
+    max-width: 100%;
+    border: 1px solid var(--gray-6);
+    border-radius: 10px;
+  }
+  .table tbody tr:hover td {
+    background: var(--gray-2);
+  }
+  .table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .scroll-x {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    padding: 0 0.25rem;
+    border: 1px solid var(--gray-6);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--gray-1);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1;
+    color: var(--gray-11);
+  }
+
+  .skeleton {
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--gray-3), var(--gray-4), var(--gray-3));
+    background-size: 200% 100%;
+    animation: skeleton 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

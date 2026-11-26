@@ -1,0 +1,59 @@
+{
+  "name": "mini-promptwatch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "start:docker": "npm run db:migrate && npm run db:seed && next start -H 0.0.0.0",
+    "test:integration": "vitest run tests/integration",
+    "pipeline": "tsx scripts/pipeline.ts",
+    "verify-quotes": "tsx scripts/verify-quotes.ts",
+    "eval": "tsx scripts/eval.ts",
+    "e2e": "node tests/e2e/smoke.mjs"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.108",
+    "@ai-sdk/google": "^4.0.126",
+    "@ai-sdk/openai": "^4.0.123",
+    "@ai-sdk/perplexity": "^5.0.37",
+    "ai": "^7.0.181",
+    "cheerio": "^1.2.0",
+    "drizzle-orm": "^0.45.4",
+    "geist": "^1.9.2",
+    "lucide-react": "^1.81.0",
+    "next": "16.4.6",
+    "node-cron": "^4.6.0",
+    "p-limit": "^7.3.3",
+    "postgres": "^4.1.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "playwright": "^1.63.0",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
