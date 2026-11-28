@@ -19,6 +19,17 @@ docker compose up --build
 
 This starts Postgres 16 and the app on http://localhost:3000, runs the migrations and loads the demo data from [`demo/snapshot.json.gz`](demo/snapshot.json.gz): the demo projects with their answers, claims, checked sources, Needs update list and costs, exactly as they were after real runs. Everything can be browsed without any API key: with no key, the pages show the models that produced the stored answers. Page text in the snapshot is cut to the passages the evidence quotes point at, so the repo doesn't carry full copies of other sites' pages; the quotes and their highlights are complete, and a crawl fetches the full pages again. To run prompts again, add a key to `.env` and press **Run → Full check** (the menu shows an estimated cost first).
 
+What the demo data holds:
+
+| Project | Answers | Answer models | Fact-check model |
+|---|---|---|---|
+| Netlify (the showcase, see Results) | 20, 27 Nov 2026 | Claude Sonnet 5.5 with web search, Gemini 3.5 Flash Lite without | Claude Sonnet 5.5 |
+| Neon | 23, 26 and 27 Nov 2026 | Gemini 3.5 Flash Lite and Gemini 3.8 Flash, without web search | Claude Sonnet 5.5 and Gemini 3.5 Flash Lite |
+| Resend | 5, 27 Nov 2026 | Gemini 3.5 Flash Lite, without web search | Gemini 3.5 Flash Lite |
+| RevenueCat | none: prompts only | | |
+
+Prices and plan limits on these sites change; each project's Overview says when it last ran.
+
 If port 3000 is taken: `APP_PORT=3001 docker compose up --build`. The database isn't published on a host port, so a local Postgres on 5432 doesn't get in the way.
 
 ### Local
@@ -109,12 +120,12 @@ The sidebar follows the workflow. Each page starts with what needs a decision.
 | **Overview** | *Needs attention* (pages that need an update, conflicting claims, a drop in mention rate, failed answers), then mention rate with its trend, share of voice, accuracy and pages to fix, then three sections: *Are we visible?*, *Is what they say true?*, *What should we fix?* Single steps and cost are collapsed at the bottom. |
 | **Answers** | One grid of prompt × model with the latest answer per cell; edit prompts in place, re-run one cell. *Suggest prompts* proposes prompts by group (discovery, comparison, alternatives, pricing, features), optionally researched from the brand's website. *Batch history* lists every run. |
 | **Market** | Rank, share of voice, visibility and average position for the brand and each competitor, which brands each prompt's answers name, and the split per model. |
+| **Cited sources** | The websites the models link to in their latest answers, grouped by site: your own site, competitors and everyone else, how many answers cite each and which models. Cited pages that state something your own site contradicts (or deny what it confirms) are listed first, each with the facts and a link to the claim. |
 | **Claims** | A review queue: *Needs review* (unmarked claims the evidence doesn't confirm) first, worst and most repeated on top. Opening a claim shows a side panel with the verdict, quotes and mark buttons. Keys: `j`/`k` move, `Enter` open, `a` accurate, `x` inaccurate, `Esc` close. |
 | **Claim page** | Verdict and explanation, how each model said it, and the evidence quotes; all sources read and the check history are collapsed. |
 | **Needs update** | Brand pages to update, one card per page ("1 page · 2 wrong facts"): each wrong sentence once, with the deciding page's sentence for every wrong fact it states; most model mentions first. |
-| **Sources** | Pages read as evidence, with type, tier and date; the page viewer highlights the stored quotes from each claim's latest check, coloured by the claim you opened it from. |
-| **Settings** | Brand, domains, aliases, competitors and extra evidence URLs; *Suggest with AI* proposes changes from the website, applied only when you press Apply. |
-| **Models** | Which answer and fact-check models are configured, and which are skipped for lack of a key. |
+| **Settings** | Brand, domains, aliases, competitors and extra evidence URLs; *Suggest with AI* proposes changes from the website, applied only when you press Apply. *Evidence pages* lists every page the fact check read, with type, tier, date and fetch status, and pages that couldn't be read; add a page by URL or re-fetch all. The page viewer highlights the stored quotes from each claim's latest check, coloured by the claim you opened it from, and lets you fix a page's type. |
+| **Models** | Which answer and fact-check models are configured, which are skipped for lack of a key, and what each has cost so far. |
 
 Projects and competitors show their own logos: the app fetches each site's icon once (SVG or the largest declared icon, else `/favicon.ico`), stores it in the `site_icons` table and serves it from `/api/icon/<domain>`, so the browser never contacts the brands' sites; sites without a usable icon get their initial. Press **⌘K** (Ctrl+K) anywhere to jump to a page, a project or a claim, start a full check or switch theme. Actions confirm with a short message that screen readers announce too. On phones, Answers and Claims switch to cards, so nothing scrolls sideways. Light, dark and system themes are in the sidebar footer. The design notes are in [`docs/UX-RESEARCH.md`](docs/UX-RESEARCH.md) and [`docs/VISUAL-DESIGN.md`](docs/VISUAL-DESIGN.md).
 
