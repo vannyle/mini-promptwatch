@@ -497,7 +497,7 @@ async function Answers({ params, searchParams }: { params: Promise<{ id: string 
               )}
 
               {detail && (
-                <div className="fixed inset-0 z-40 bg-surface lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[calc(100dvh-3rem)] lg:overflow-hidden lg:rounded-[10px] lg:border lg:border-line lg:shadow-float">
+                <div className="panel-in fixed inset-0 z-40 bg-surface lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[calc(100dvh-3rem)] lg:overflow-hidden lg:rounded-[10px] lg:border lg:border-line lg:shadow-float">
                   <PromptPeek
                     d={detail}
                     project={p}

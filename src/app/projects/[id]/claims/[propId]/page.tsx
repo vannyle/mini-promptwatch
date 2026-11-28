@@ -99,7 +99,7 @@ async function ClaimDetail({
           actions={
             <form action={runStep.bind(null, p.id, "judge")}>
               <input type="hidden" name="propositionId" value={prop.id} />
-              <SubmitButton variant="secondary" pendingText="Starting…">
+              <SubmitButton variant="secondary" pendingText="Starting…" doneToast="Re-check started">
                 <RefreshCw aria-hidden className="size-3.5" /> {check ? "Re-check" : "Check now"}
               </SubmitButton>
             </form>

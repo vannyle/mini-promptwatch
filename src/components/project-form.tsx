@@ -4,6 +4,7 @@ import { ArrowRight, Loader2, Plus, Sparkles } from "lucide-react";
 import { useState, useTransition } from "react";
 import { applyProjectChanges, autofillProject, createProject } from "@/app/actions";
 import { buttonClass } from "@/components/button-class";
+import { toast } from "@/components/toaster";
 import { SubmitButton } from "@/components/client";
 import { changesFor, fewCompetitorsNote, type Change } from "@/lib/project-autofill";
 import { useRouter } from "next/navigation";
@@ -300,6 +301,7 @@ export function SuggestChanges({
       );
       setItems(null);
       setStatus("Applied. Mentions in existing answers were recomputed.");
+      toast(`Applied ${ticked} change${ticked === 1 ? "" : "s"}`);
       router.refresh();
     });
   const ticked = (items ?? []).filter((x) => x.ticked).length;

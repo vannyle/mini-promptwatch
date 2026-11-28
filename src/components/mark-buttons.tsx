@@ -28,6 +28,7 @@ export function MarkButtons({ c, compact = false }: { c: Pick<ClaimRow, "claimId
               pendingText=""
               title={tip}
               ariaLabel={word}
+              doneToast={on ? "Mark cleared" : `Marked ${m}`}
               pressed={on}
               className={`!h-6 !w-7 !justify-center !px-0 ${on ? onClass : "text-subtle hover:text-foreground"}`}
             >
@@ -47,6 +48,7 @@ export function MarkButtons({ c, compact = false }: { c: Pick<ClaimRow, "claimId
             pendingText="…"
             title={tip}
             pressed={on}
+            doneToast={on ? "Mark cleared" : `Marked ${m}`}
             className={on ? `${onClass} ${m === "accurate" ? "!border-ok/50" : "!border-bad/50"}` : ""}
           >
             <Icon aria-hidden className="size-3.5" />

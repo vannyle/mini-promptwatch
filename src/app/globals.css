@@ -341,3 +341,58 @@ summary {
     animation: none;
   }
 }
+
+/* Motion: short ease-out entrances for things that appear (menu, side panels, toasts). */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.cmdk[open] {
+  animation: rise-in 150ms ease-out;
+}
+.cmdk[open]::backdrop {
+  animation: fade-in 150ms ease-out;
+}
+.toast-in {
+  animation: rise-in 150ms ease-out;
+}
+.panel-in {
+  animation: slide-in 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmdk[open],
+  .cmdk[open]::backdrop,
+  .toast-in,
+  .panel-in {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+  }
+}

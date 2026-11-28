@@ -195,7 +195,7 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
         </div>
 
         {openRows.length > 0 && (
-          <div className="fixed inset-0 z-40 bg-surface lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[calc(100dvh-3rem)] lg:overflow-hidden lg:rounded-[10px] lg:border lg:border-line lg:shadow-float">
+          <div className="panel-in fixed inset-0 z-40 bg-surface lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[calc(100dvh-3rem)] lg:overflow-hidden lg:rounded-[10px] lg:border lg:border-line lg:shadow-float">
             <ClaimPanel projectId={p.id} rows={openRows} closeHref={closeHref} />
           </div>
         )}

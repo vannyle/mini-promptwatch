@@ -309,7 +309,7 @@ export function RerunButton({ projectId, promptId, model, size = "sm" }: { proje
     <form id="rerun-prompt" action={runStep.bind(null, projectId, "run")}>
       <input type="hidden" name="promptId" value={promptId} />
       {model && <input type="hidden" name="model" value={model} />}
-      <SubmitButton variant="secondary" size={size} pendingText="Starting…" title="Run this prompt again (R)">
+      <SubmitButton variant="secondary" size={size} pendingText="Starting…" title="Run this prompt again (R)" doneToast="Run started">
         <Play aria-hidden className="size-3.5" /> Run again
       </SubmitButton>
     </form>

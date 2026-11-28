@@ -113,7 +113,7 @@ The sidebar follows the workflow. Each page starts with what needs a decision.
 | **Settings** | Brand, domains, aliases, competitors and extra evidence URLs; *Suggest with AI* proposes changes from the website, applied only when you press Apply. |
 | **Models** | Which answer and fact-check models are configured, and which are skipped for lack of a key. |
 
-Light, dark and system themes are in the sidebar footer. The design notes are in [`docs/UX-RESEARCH.md`](docs/UX-RESEARCH.md) and [`docs/VISUAL-DESIGN.md`](docs/VISUAL-DESIGN.md).
+Press **⌘K** (Ctrl+K) anywhere to jump to a page, a project or a claim, start a full check or switch theme. Actions confirm with a short message that screen readers announce too. On phones, Answers and Claims switch to cards, so nothing scrolls sideways. Light, dark and system themes are in the sidebar footer. The design notes are in [`docs/UX-RESEARCH.md`](docs/UX-RESEARCH.md) and [`docs/VISUAL-DESIGN.md`](docs/VISUAL-DESIGN.md).
 
 ## Results (Netlify, 27 Nov 2026)
 
@@ -139,7 +139,8 @@ Screenshots (light mode, 1440 wide at 2×) are in [`docs/screenshots/`](docs/scr
 [Needs update](docs/screenshots/06-needs-update.png) ·
 [Page viewer with the stale sentence highlighted](docs/screenshots/07-page-viewer-quote.png) ·
 [Cost by step](docs/screenshots/08-cost.png) ·
-[Needs update on a phone](docs/screenshots/09-needs-update-phone.png).
+[Needs update on a phone](docs/screenshots/09-needs-update-phone.png) ·
+[⌘K command menu](docs/screenshots/10-command-menu.png).
 
 A hand check of 10 verdicts against the live pages is in [`docs/SPOT-CHECK.md`](docs/SPOT-CHECK.md). On the first pass 7 of 10 held up: AI Gateway "rate limits" was confused with a usage limit, and two true claims only leaned confirmed because the page that settles them wasn't retrieved.
 

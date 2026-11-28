@@ -52,7 +52,7 @@ export function RunMenu({ projectId, prompts, label = "Run" }: { projectId: stri
             <div className="text-[13px] font-medium">{o.title}</div>
             <p className="text-xs text-muted">{o.text}</p>
             <p className="text-xs text-muted tabular-nums">{o.est}</p>
-            <SubmitButton variant={o.primary ? "primary" : "secondary"} size="sm" pendingText="Starting…">
+            <SubmitButton variant={o.primary ? "primary" : "secondary"} size="sm" pendingText="Starting…" doneToast={`${o.title} started. Progress shows in the sidebar.`}>
               Start {o.title.toLowerCase()}
             </SubmitButton>
           </form>

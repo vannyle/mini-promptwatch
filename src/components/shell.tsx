@@ -2,6 +2,8 @@ import { desc } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { db, schema } from "@/db/client";
 import { MobileBar, MobileJobStatus, Sidebar } from "@/components/client";
+import { CommandMenu } from "@/components/command-menu";
+import { Toaster } from "@/components/toaster";
 import { groupByPage } from "@/lib/needs-update-groups";
 import { needsUpdateList } from "@/lib/queries";
 
@@ -27,6 +29,8 @@ export async function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <CommandMenu projects={projects} />
+      <Toaster />
     </div>
   );
 }

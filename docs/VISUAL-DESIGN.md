@@ -1,6 +1,6 @@
 # Visual design: from prototype to product
 
-Status: implemented 26 Nov 2026 (tokens, Geist fonts, sidebar shell, page header, restyled pages, Needs attention, claim side panel, collapsed detail, shortcut bar). Open items are in section 5.
+Status: implemented 26 Nov 2026 (tokens, Geist fonts, sidebar shell, page header, restyled pages, Needs attention, claim side panel, collapsed detail, shortcut bar); polish pass 28 Nov 2026 (section 5). Open items are in section 6.
 Companion to [UX-RESEARCH.md](UX-RESEARCH.md), which covers structure and workflow. This file covers how it looks.
 
 ## 1. Why it reads as a prototype today
@@ -130,13 +130,30 @@ Not taken: a 4px control radius (we keep 6px, closer to Vercel/Linear), Inter (w
 
 New dependencies: `geist` (fonts) and `lucide-react` (icons). Both are small, and both are what the reference products or their open-source kits use.
 
-## 5. Open items after the build
+## 5. Polish pass (28 Nov 2026)
 
-1. **⌘K command menu**: not built.
-2. **Phone tables**: wide tables scroll sideways inside their own box (the page itself doesn't). Card layouts for phones would read better.
-3. **"Needs attention" is a snapshot**, not a strict diff since the last run: claims have no per-run timestamps yet, so "new since last run" needs a small schema change.
-4. **Answer view in a side panel** from the Answers grid, like claims.
-5. **README** still describes the old screens.
+What changed after a page-by-page audit (13 pages in light, dark and at 390px), and why.
+
+| Before | After | Why |
+|---|---|---|
+| Raw model IDs (`anthropic:claude-sonnet-5-5`) in tables, chips and alerts | `ModelLabel`: a small provider tile, the friendly name, the raw ID in a tooltip. Mono IDs stay only on the Models page | People read names; IDs are configuration |
+| Long URLs wrapping mid-word (`docs.netlify.com/manage/accounts-and-billing/…`) | `PageRef`: the page title (or its last path segment), the host in muted text, the type chip, one line with an ellipsis, the full URL on hover | Recognition over recall; rows keep one height |
+| Claim verdict as a paragraph of URLs | Outcome badge, one sentence built in code ("3 brand pages contradict it; a blog post supports it"), then the key pages with their stance, deciding page first. A rule's own reason is kept when it applies | Lead with the answer, then the evidence |
+| Model excerpts with markdown (`\| **Build Minutes** \|`) | Plain text for display; stored quotes are untouched, since they are verified against the page | Noise removal without touching the audit trail |
+| The stance on every source and every quote | Once per source; a quote repeats it only when it differs or is past | Differences stand out |
+| Accurate/Inaccurate buttons with key hints on every row | A compact ✓/✕ control with tooltips and `aria-pressed`; key hints only in the shortcut bar; full buttons on the claim page | A calmer list |
+| Wide tables scrolling sideways on phones | Answers become one card per prompt; Claims fold the status into the claim; secondary columns hide below 640px | No sideways scrolling anywhere at 390px |
+| No global search | ⌘K / Ctrl+K command menu: the current project's pages, its claims, other projects, Run a full check, New project, theme. A modal `<dialog>` with a combobox and listbox (↑/↓, Home/End, Enter, Esc), focus returned on close; a Search… button with the shortcut in the sidebar | The fastest way around for keyboard users, and a pattern every reference product has |
+| Silent actions | One toast pattern in a polite live region after marking a claim, saving settings, applying suggestions, starting a run or re-check, and changing the theme | Feedback that screen readers hear too |
+| Things appeared without motion | 150–180ms ease-out for the menu, side panels and toasts; transitions off under `prefers-reduced-motion` | Continuity without delay |
+| "claim(s) · citation(s)" | Proper plurals | Detail that reads as finished |
+
+## 6. Open items
+
+1. **"Needs attention" is a snapshot**, not a strict diff since the last run: claims have no per-run timestamps yet, so "new since last run" needs a small schema change.
+2. **Answer view in a side panel** from the Answers grid works on wide screens; on phones it opens full screen.
+3. **Favicons** for projects and pages instead of initials (needs a fetch and a cache; skipped to keep the app offline-friendly).
+4. **Optimistic marks**: marking a claim waits for the server round trip (about 100ms locally); an optimistic update would make it instant.
 
 ## Sources
 - Vercel Geist: https://vercel.com/geist, https://vercel.com/geist/font, https://vercel.com/design.md

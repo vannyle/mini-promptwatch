@@ -72,7 +72,9 @@ async function Settings({ params }: { params: Promise<{ id: string }> }) {
 
         <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-line bg-surface/90 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
           <span className="text-xs text-muted">Changes apply to the next run. Mentions in existing answers are recomputed on save.</span>
-          <SubmitButton pendingText="Saving…">Save changes</SubmitButton>
+          <SubmitButton pendingText="Saving…" doneToast="Settings saved. Mentions were recomputed.">
+            Save changes
+          </SubmitButton>
         </div>
       </form>
 

@@ -29,6 +29,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { buttonClass } from "@/components/button-class";
+import { toast } from "@/components/toaster";
 
 export function SubmitButton({
   children,
@@ -40,6 +41,7 @@ export function SubmitButton({
   title,
   pressed,
   ariaLabel,
+  doneToast,
 }: {
   children: ReactNode;
   pendingText?: string;
@@ -51,8 +53,19 @@ export function SubmitButton({
   /** For toggle buttons: sets aria-pressed. */
   pressed?: boolean;
   ariaLabel?: string;
+  /** Message shown (and announced) when the form's action has finished. */
+  doneToast?: string;
 }) {
   const { pending } = useFormStatus();
+  // The message is taken when the action starts: by the time it finishes, the page may have
+  // re-rendered with new state (a mark that is now on would otherwise read "Mark cleared").
+  const startedWith = useRef<string | undefined>(undefined);
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (pending && !wasPending.current) startedWith.current = doneToast;
+    if (!pending && wasPending.current && startedWith.current) toast(startedWith.current);
+    wasPending.current = pending;
+  }, [pending, doneToast]);
   return (
     <button
       type="submit"
@@ -505,7 +518,7 @@ const subscribeTheme = (cb: () => void) => {
   return () => o.disconnect();
 };
 
-function applyTheme(t: Theme) {
+export function applyTheme(t: Theme) {
   const root = document.documentElement;
   if (t === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", t);
@@ -565,6 +578,7 @@ export function Sidebar({ projects, fixesByProject }: { projects: ShellProject[]
     <div className="hidden w-[232px] shrink-0 bg-sidebar md:block">
     <aside className="sticky top-0 flex h-dvh flex-col gap-4 px-3 py-3">
       <ProjectSwitcher projects={projects} currentId={projectId} />
+      <SearchButton />
       <NavList projectId={projectId} fixes={fixes} />
       <div className="mt-auto space-y-3">
         {projectId && <JobStatus key={projectId} projectId={projectId} placement="sidebar" />}
@@ -576,6 +590,28 @@ export function Sidebar({ projects, fixesByProject }: { projects: ShellProject[]
       </div>
     </aside>
     </div>
+  );
+}
+
+const noopSubscribe = () => () => {};
+
+/** Opens the ⌘K menu; shows the shortcut so people learn it. */
+function SearchButton() {
+  const mac = useSyncExternalStore(
+    noopSubscribe,
+    () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent),
+    () => true,
+  );
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event("mpw:command-menu"))}
+      className="flex h-8 w-full items-center gap-2 rounded-md border border-line bg-surface px-2 text-[13px] text-subtle hover:border-line-strong hover:text-muted"
+    >
+      <Search aria-hidden className="size-3.5" strokeWidth={1.75} />
+      <span className="flex-1 text-left">Search…</span>
+      <kbd aria-label={mac ? "Command K" : "Control K"}>{mac ? "⌘K" : "Ctrl K"}</kbd>
+    </button>
   );
 }
 
