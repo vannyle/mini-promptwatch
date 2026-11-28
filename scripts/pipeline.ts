@@ -5,6 +5,8 @@ import { describeExtractStats, extractClaims } from "@/pipeline/extract-claims";
 import { crawlProject } from "@/pipeline/crawl-pages";
 import { groupClaims } from "@/pipeline/group-claims";
 import { selectWeak, type WeakScope } from "@/lib/claim-discovery";
+import { tierFor } from "@/lib/authority";
+import { pageTypeFor } from "@/lib/crawl/page-type";
 import { averageCheckCost, discoverForClaims, weakClaims } from "@/pipeline/discover-for-claims";
 import { describeJudgeStats, judgeClaims, latestChecks, recomputeOutcome } from "@/pipeline/judge-claims";
 import { makeProgress } from "@/pipeline/jobs";
@@ -14,7 +16,8 @@ import { runPrompts } from "@/pipeline/run-prompts";
 /**
  * Run any pipeline step from the command line:
  *   npm run pipeline -- <project name or id> <step> [--force]
- * Steps: all, run, extract, group, crawl, judge, judge-all, recompute, recheck-weak
+ * Steps: all, run, extract, group, crawl, judge, judge-all, retype, recompute, recheck-weak
+ * retype lists brand pages the current URL rules would type differently (--yes applies them).
  * recompute re-decides the latest checks from stored quotes with the current rules (no model calls).
  * recheck-weak finds claims the evidence didn't settle, fetches brand pages that match them and
  * re-checks them. It prints the count and the estimated cost first, and stops there unless --yes.
@@ -23,7 +26,7 @@ import { runPrompts } from "@/pipeline/run-prompts";
 const [nameOrId, step = "all", ...flags] = process.argv.slice(2);
 const force = flags.includes("--force");
 if (!nameOrId) {
-  console.error("usage: npm run pipeline -- <project name or id> <all|run|extract|group|crawl|judge|judge-all|recompute|recheck-weak> [--force] [--yes]");
+  console.error("usage: npm run pipeline -- <project name or id> <all|run|extract|group|crawl|judge|judge-all|retype|recompute|recheck-weak> [--force] [--yes]");
   process.exit(1);
 }
 const isId = /^[0-9a-f-]{36}$/i.test(nameOrId);
@@ -94,6 +97,25 @@ switch (step) {
       }
     }
     console.log(`${changed} of ${latest.size} outcome(s) changed`);
+    break;
+  }
+  case "retype": {
+    // Page types are set when a page is first fetched. After the URL rules change, this lists the
+    // brand pages the current rules would type differently; --yes applies them (type and tier).
+    // A type edited by hand in the UI shows up here too, so read the list before applying it.
+    const pages = await db().select().from(schema.pages).where(eq(schema.pages.projectId, project.id));
+    const diffs = pages
+      .filter((pg) => pg.isBrand)
+      .map((pg) => ({ pg, to: pageTypeFor(pg.finalUrl ?? pg.url) }))
+      .filter(({ pg, to }) => to !== pg.pageType);
+    for (const { pg, to } of diffs) console.log(`  ${pg.pageType} → ${to}: ${pg.finalUrl ?? pg.url}`);
+    if (!flags.includes("--yes")) {
+      console.log(`${diffs.length} page(s) would change. Run again with --yes to apply, then run recompute.`);
+      break;
+    }
+    for (const { pg, to } of diffs)
+      await db().update(schema.pages).set({ pageType: to, tier: tierFor(to, pg.isBrand) }).where(eq(schema.pages.id, pg.id));
+    console.log(`${diffs.length} page(s) re-typed. Run recompute to re-decide the outcomes.`);
     break;
   }
   case "recheck-weak": {

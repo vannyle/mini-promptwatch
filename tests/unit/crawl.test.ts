@@ -90,6 +90,18 @@ describe("pageTypeFor and tierFor", () => {
     ["https://neon.com/changelog", "changelog", 3],
     ["https://neon.com/en/pricing", "pricing", 1],
     ["https://neon.com/branching", "other", 2],
+    // Comparison pages in the docs are marketing (tier 2); plan comparisons under /pricing stay pricing.
+    ["https://neon.com/guides/neon-vs-supabase-free-plan", "product", 2],
+    ["https://docs.acme.com/compare/acme-vs-other", "product", 2],
+    ["https://acme.com/docs/heroku-alternatives", "product", 2],
+    ["https://www.netlify.com/pricing/pro-vs-free", "pricing", 1],
+    ["https://neon.com/guides/branching-workflows", "docs", 1],
+    ["https://neon.com/docs/reference/canvas", "docs", 1],
+    ["https://docs.netlify.com/deploy/compare-preview-options/", "docs", 1],
+    // Pricing under a product section; "legal" only as a whole segment.
+    ["https://acme.com/enterprise/pricing", "pricing", 1],
+    ["https://acme.com/legal-ai", "other", 2],
+    ["https://acme.com/legal/terms", "legal", 1],
   ];
   it.each(cases)("%s → %s (tier %s)", (url, type, tier) => {
     expect(pageTypeFor(url)).toBe(type);
