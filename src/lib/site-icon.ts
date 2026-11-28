@@ -13,10 +13,20 @@ export function iconDomain(input: string): string | null {
   } catch {
     return null;
   }
-  host = host.replace(/^www\./, "");
-  // A real public hostname: letters, digits, hyphens and at least one dot; no IPs or localhost.
-  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) || /^[\d.]+$/.test(host)) return null;
-  return host;
+  host = host.replace(/\.$/, "").replace(/^www\./, "");
+  return isPublicHost(host) ? host : null;
+}
+
+/**
+ * A public-looking hostname: at least two labels and a letters-only top-level domain, which
+ * rules out IP addresses, and none of the reserved or intranet suffixes (.local, .internal,
+ * .localhost, …). The icon route fetches whatever domain it is given, so this keeps it from
+ * being pointed at the machine's own network by name.
+ */
+export function isPublicHost(host: string): boolean {
+  if (host.length > 253) return false;
+  if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)) return false;
+  return !/(^|\.)(localhost|local|internal|intranet|lan|home|corp|private|test|invalid|example|arpa)$/.test(host);
 }
 
 type Candidate = { url: string; score: number };

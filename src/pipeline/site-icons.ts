@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { env } from "@/env";
 import { fetchText } from "@/lib/crawl/fetch";
-import { iconCandidates, iconContentType } from "@/lib/site-icon";
+import { iconCandidates, iconContentType, isPublicHost } from "@/lib/site-icon";
 
 /** A domain without a usable icon is tried again after a week. */
 const RETRY_MISSING_MS = 7 * 24 * 3600_000;
@@ -56,21 +56,55 @@ async function fetchIcon(domain: string): Promise<SiteIcon | null> {
   return found ? { contentType: found.contentType, data: found.data } : null;
 }
 
-async function fetchImage(url: string, userAgent: string): Promise<SiteIcon | null> {
+const MAX_REDIRECTS = 3;
+
+/**
+ * One icon, at most 256 KB. Redirects are followed by hand so that every hop must be a public
+ * host over http(s): a site can't bounce the request to an internal address.
+ */
+export async function fetchImage(url: string, userAgent: string): Promise<SiteIcon | null> {
   try {
-    const res = await fetch(url, {
-      headers: { "user-agent": userAgent, accept: "image/svg+xml,image/png,image/x-icon,image/*;q=0.8" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    const len = Number(res.headers.get("content-length") ?? 0);
-    if (len > MAX_ICON_BYTES) return null;
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    if (!bytes.length || bytes.length > MAX_ICON_BYTES) return null;
+    let res: Response | null = null;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const u = new URL(url);
+      if (!/^https?:$/.test(u.protocol) || !isPublicHost(u.hostname.toLowerCase())) return null;
+      res = await fetch(u, {
+        headers: { "user-agent": userAgent, accept: "image/svg+xml,image/png,image/x-icon,image/*;q=0.8" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      if (!next) break;
+      await res.body?.cancel();
+      url = new URL(next, u).toString();
+      res = null;
+    }
+    if (!res?.ok) return null;
+    const bytes = await readCapped(res, MAX_ICON_BYTES);
+    if (!bytes?.length) return null;
     const contentType = iconContentType(res.headers.get("content-type"), url, bytes);
     return contentType ? { contentType, data: Buffer.from(bytes) } : null;
   } catch {
     return null;
   }
+}
+
+/** The body, or null as soon as it passes `max` bytes (a missing Content-Length can't skip the limit). */
+async function readCapped(res: Response, max: number): Promise<Uint8Array | null> {
+  if (Number(res.headers.get("content-length") ?? 0) > max) return null;
+  if (!res.body) return null;
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
 }

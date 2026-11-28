@@ -9,6 +9,13 @@ describe("iconDomain", () => {
     ["http://127.0.0.1:4321", null],
     ["localhost", null],
     ["", null],
+    ["netlify.com.", "netlify.com"],
+    ["metadata.google.internal", null],
+    ["printer.local", null],
+    ["app.localhost", null],
+    ["router.lan", null],
+    ["10.0.0.1", null],
+    ["[::1]", null],
   ])("%s → %s", (input, expected) => expect(iconDomain(input)).toBe(expected));
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { iconDomain } from "@/lib/site-icon";
 
 /**
@@ -10,7 +10,15 @@ import { iconDomain } from "@/lib/site-icon";
  */
 export function SiteLogo({ site, name, size = 20, className = "" }: { site?: string | null; name: string; size?: number; className?: string }) {
   const domain = site ? iconDomain(site) : null;
-  const [failed, setFailed] = useState(false);
+  // Failure is tracked per domain: the switcher keeps one tile mounted while the project changes.
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const failed = failedFor !== null && failedFor === domain;
+  const img = useRef<HTMLImageElement>(null);
+  // An image that failed before hydration fired its error event before React listened for it.
+  useEffect(() => {
+    const el = img.current;
+    if (domain && el?.complete && el.naturalWidth === 0) setFailedFor(domain);
+  }, [domain]);
   const radius = Math.max(4, Math.round(size / 4));
   const box = { width: size, height: size, borderRadius: radius };
   if (!domain || failed)
@@ -29,13 +37,14 @@ export function SiteLogo({ site, name, size = 20, className = "" }: { site?: str
     <span aria-hidden style={{ ...box, colorScheme: "light" }} className={`inline-grid shrink-0 place-items-center overflow-hidden bg-white ring-1 ring-line ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny cached icons; next/image adds nothing here */}
       <img
+        ref={img}
         src={`/api/icon/${encodeURIComponent(domain)}`}
         alt=""
         width={Math.round(size * 0.75)}
         height={Math.round(size * 0.75)}
         loading="lazy"
         decoding="async"
-        onError={() => setFailed(true)}
+        onError={() => setFailedFor(domain)}
         style={{ width: "75%", height: "75%", objectFit: "contain", colorScheme: "light" }}
       />
     </span>
