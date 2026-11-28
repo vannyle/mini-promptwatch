@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { ClaimPanel } from "@/components/claim-panel";
-import { TriageKeys } from "@/components/client";
+import { SidePanel, TriageKeys } from "@/components/client";
 import { MarkButtons } from "@/components/mark-buttons";
 import { A, Empty, label, ModelLabel, OutcomeBadge, PageHeader, Segmented } from "@/components/ui";
 import { isUuid, loadProject } from "@/lib/project";
@@ -195,9 +195,9 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
         </div>
 
         {openRows.length > 0 && (
-          <div className="panel-in fixed inset-0 z-40 bg-surface lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[calc(100dvh-3rem)] lg:overflow-hidden lg:rounded-[10px] lg:border lg:border-line lg:shadow-float">
+          <SidePanel label="Claim" className="panel-in fixed inset-0 z-40 bg-surface lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[calc(100dvh-3rem)] lg:overflow-hidden lg:rounded-[10px] lg:border lg:border-line lg:shadow-float">
             <ClaimPanel projectId={p.id} rows={openRows} closeHref={closeHref} />
-          </div>
+          </SidePanel>
         )}
       </div>
 
@@ -221,7 +221,11 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
               <kbd>esc</kbd> close
             </span>
           )}
-          <span>· press a mark again to clear it</span>
+          <span>
+            {view === "review"
+              ? "· marked claims move to Marked by you, where a mark can be cleared"
+              : "· press a mark again to clear it"}
+          </span>
         </div>
       )}
     </div>

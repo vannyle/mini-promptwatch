@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { BrandLockup, BrandMark, SiteLogo } from "@/components/brand";
 import { buttonClass } from "@/components/button-class";
@@ -208,6 +208,7 @@ export function AliasEditor({ name, initial }: { name: string; initial: AliasRow
         <div key={i} className="flex flex-wrap items-center gap-2">
           <input
             value={r.text}
+            maxLength={100}
             onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
             placeholder="Other name, e.g. Acme Cloud"
             className="input min-w-40 flex-1"
@@ -237,6 +238,15 @@ export function AliasEditor({ name, initial }: { name: string; initial: AliasRow
   );
 }
 
+/** A field's error under it, announced by screen readers when it appears. */
+export function FieldError({ id, message }: { id: string; message: string | null }) {
+  return (
+    <p id={id} role="alert" className={message ? "mt-1.5 text-xs text-bad-fg" : "sr-only"}>
+      {message ?? ""}
+    </p>
+  );
+}
+
 /** A prompt row that switches to an inline edit form. Row actions show on hover or focus. */
 export function PromptRow({
   text,
@@ -248,24 +258,52 @@ export function PromptRow({
   text: ReactNode;
   /** The plain text to edit, when `text` is a link or other markup. */
   updateText?: string;
-  updateAction: (fd: FormData) => Promise<void>;
+  updateAction: (fd: FormData) => Promise<{ error: string } | undefined>;
   deleteAction: () => Promise<void>;
   extra?: ReactNode;
 }) {
+  const original = updateText ?? (typeof text === "string" ? text : "");
   const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(original);
+  const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
   if (editing) {
     return (
       <form
         action={async (fd) => {
-          await updateAction(fd);
-          setEditing(false);
+          const res = await updateAction(fd);
+          setError(res?.error ?? null);
+          if (!res?.error) setEditing(false);
         }}
-        className="flex flex-col gap-2 sm:flex-row"
+        className="flex flex-col gap-2 sm:flex-row sm:items-start"
       >
-        <textarea name="text" defaultValue={updateText ?? (typeof text === "string" ? text : "")} rows={2} className="input flex-1" required minLength={3} />
+        <div className="flex-1">
+          <textarea
+            name="text"
+            value={draft}
+            rows={2}
+            className="input w-full"
+            required
+            maxLength={2000}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (error) setError(null);
+            }}
+          />
+          <FieldError id={errorId} message={error} />
+        </div>
         <div className="flex gap-2">
           <SubmitButton pendingText="Saving…">Save</SubmitButton>
-          <button type="button" className={buttonClass("ghost")} onClick={() => setEditing(false)}>
+          <button
+            type="button"
+            className={buttonClass("ghost")}
+            onClick={() => {
+              setEditing(false);
+              setError(null);
+            }}
+          >
             Cancel
           </button>
         </div>
@@ -277,7 +315,14 @@ export function PromptRow({
       <div className="flex-1">{text}</div>
       <div className="flex items-center gap-0.5 transition-opacity sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-within:opacity-100 [@media(hover:none)]:opacity-100">
         {extra}
-        <button type="button" className={buttonClass("ghost", "sm")} onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          className={buttonClass("ghost", "sm")}
+          onClick={() => {
+            setDraft(original);
+            setEditing(true);
+          }}
+        >
           Edit
         </button>
         <form action={deleteAction}>
@@ -288,6 +333,11 @@ export function PromptRow({
       </div>
     </div>
   );
+}
+
+/** A focused element that handles Enter and Space itself. */
+function isControl(t: HTMLElement | null): boolean {
+  return !!t?.closest("a[href], button, summary, [role='button'], [role='tab'], [role='option'], [role='menuitem']");
 }
 
 /**
@@ -322,6 +372,8 @@ export function TriageKeys({ children, closeHref }: { children: ReactNode; close
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      // Enter and Space belong to a focused link, button or menu: they open what has focus.
+      if ((e.key === "Enter" || e.key === " ") && isControl(t)) return;
       if (e.key === "Escape" && closeHref) {
         router.push(closeHref, { scroll: false });
         e.preventDefault();
@@ -330,8 +382,12 @@ export function TriageKeys({ children, closeHref }: { children: ReactNode; close
       const list = rows();
       if (!list.length) return;
       const row = list[index.current];
-      if (e.key === "j" || e.key === "ArrowDown") index.current = Math.min(list.length - 1, index.current + 1);
-      else if (e.key === "k" || e.key === "ArrowUp") index.current = Math.max(0, index.current - 1);
+      if (e.key === "j" || e.key === "ArrowDown" || e.key === "k" || e.key === "ArrowUp") {
+        const down = e.key === "j" || e.key === "ArrowDown";
+        index.current = down ? Math.min(list.length - 1, index.current + 1) : Math.max(0, index.current - 1);
+        // The keyboard row now leads: drop focus from a link in the list so Enter opens this row.
+        if (el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      }
       else if (e.key === "Enter" && row?.dataset.href) router.push(row.dataset.href, { scroll: false });
       else if ((e.key === "a" || e.key === "x") && row) {
         row.querySelector<HTMLFormElement>(`form[data-mark="${e.key === "a" ? "accurate" : "inaccurate"}"]`)?.requestSubmit();
@@ -438,8 +494,18 @@ function ProjectSwitcher({ projects, currentId }: { projects: ShellProject[]; cu
     const close = (e: MouseEvent) => {
       if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
     };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !ref.current?.open) return;
+      ref.current.open = false;
+      ref.current.querySelector("summary")?.focus();
+      e.stopPropagation();
+    };
     document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
+    document.addEventListener("keydown", esc, true);
+    return () => {
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", esc, true);
+    };
   }, []);
   return (
     <details ref={ref} className="relative">
@@ -728,35 +794,65 @@ export function ProjectDirectory({ projects }: { projects: DirectoryProject[] })
  * Inline "add prompts" input: Enter saves, Shift+Enter starts a new line, and pasting several
  * lines adds one prompt per line.
  */
-export function PromptAdder({ action, autoFocus = false, keepOpenHref }: { action: (fd: FormData) => Promise<void>; autoFocus?: boolean; keepOpenHref?: string }) {
+export function PromptAdder({
+  action,
+  autoFocus = false,
+  keepOpenHref,
+}: {
+  action: (fd: FormData) => Promise<{ error: string } | undefined>;
+  autoFocus?: boolean;
+  keepOpenHref?: string;
+}) {
   const form = useRef<HTMLFormElement>(null);
   const router = useRouter();
+  // Controlled, so a refused prompt stays in the box to be corrected (React resets uncontrolled
+  // fields after every form action).
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
   return (
     <form
       ref={form}
       action={async (fd) => {
-        await action(fd);
-        form.current?.reset();
+        const res = await action(fd);
+        if (res?.error) {
+          setError(res.error);
+          form.current?.querySelector("textarea")?.focus();
+          return;
+        }
+        setError(null);
+        setValue("");
         // Stay in "adding" mode so the box doesn't disappear after the first prompt.
         if (keepOpenHref) router.replace(keepOpenHref, { scroll: false });
         form.current?.querySelector("textarea")?.focus();
       }}
       className="flex items-start gap-2"
     >
-      <textarea
-        name="text"
-        rows={1}
-        required
-        autoFocus={autoFocus}
-        placeholder="Add a prompt a buyer would ask… (paste several lines to add several)"
-        className="input min-h-8 flex-1 resize-y field-sizing-content"
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
-          }
-        }}
-      />
+      <div className="flex-1">
+        <textarea
+          name="text"
+          rows={1}
+          required
+          autoFocus={autoFocus}
+          aria-label="New prompt"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          placeholder="Add a prompt a buyer would ask… (paste several lines to add several)"
+          className="input min-h-8 w-full resize-y field-sizing-content"
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            if (error) setError(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        <FieldError id={errorId} message={error} />
+      </div>
       <SubmitButton pendingText="Adding…">Add</SubmitButton>
     </form>
   );
@@ -791,6 +887,7 @@ export function ListKeys({ children, openIndex, closeHref }: { children: ReactNo
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(t.tagName))) return;
+      if ((e.key === "Enter" || e.key === " ") && isControl(t)) return;
       const list = rows();
       if (!list.length) return;
       const open = openIndex >= 0;
@@ -799,8 +896,10 @@ export function ListKeys({ children, openIndex, closeHref }: { children: ReactNo
         if (open && list[index.current]?.dataset.peek) router.push(list[index.current].dataset.peek!, { scroll: false });
       };
       const row = list[index.current];
-      if (e.key === "j" || e.key === "ArrowDown") move(1);
-      else if (e.key === "k" || e.key === "ArrowUp") move(-1);
+      if (e.key === "j" || e.key === "ArrowDown" || e.key === "k" || e.key === "ArrowUp") {
+        move(e.key === "j" || e.key === "ArrowDown" ? 1 : -1);
+        if (el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      }
       else if (e.key === " ") {
         if (open) router.push(closeHref, { scroll: false });
         else router.push((row ?? list[0]).dataset.peek!, { scroll: false });
@@ -834,8 +933,19 @@ export function MenuDetails({ summary, children, summaryClassName = "" }: { summ
     const close = (e: MouseEvent) => {
       if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
     };
+    // Escape closes the menu and puts focus back on its button, like any menu.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !ref.current?.open) return;
+      ref.current.open = false;
+      ref.current.querySelector("summary")?.focus();
+      e.stopPropagation();
+    };
     document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
+    document.addEventListener("keydown", esc, true);
+    return () => {
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", esc, true);
+    };
   }, []);
   return (
     <details ref={ref} className="relative">
@@ -844,6 +954,28 @@ export function MenuDetails({ summary, children, summaryClassName = "" }: { summ
       </summary>
       {children}
     </details>
+  );
+}
+
+/**
+ * The side panel (claim or answer peek). A non-modal dialog on wide screens and a full-screen
+ * one on phones: when it opens, focus moves into it so keyboard and screen reader users land
+ * on what they opened; when it closes, focus goes back to where it was. Moving between rows
+ * with j / k keeps the panel mounted, so focus doesn't jump on every key.
+ */
+export function SidePanel({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    ref.current?.focus({ preventScroll: true });
+    return () => {
+      if (before && before.isConnected && (document.activeElement === document.body || !document.activeElement)) before.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <div ref={ref} role="dialog" aria-modal="false" aria-label={label} tabIndex={-1} className={`outline-none ${className}`}>
+      {children}
+    </div>
   );
 }
 
@@ -882,8 +1014,8 @@ export function CompetitorEditor({ name, initial }: { name: string; initial: Com
       </div>
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-line p-2 sm:grid-cols-[1fr_1fr_1.2fr_auto] sm:border-0 sm:p-0">
-          <input aria-label={`Competitor ${i + 1} name`} value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Competitor" className="input" />
-          <input aria-label={`Competitor ${i + 1} domain`} value={r.domain} onChange={(e) => set(i, { domain: e.target.value })} placeholder="competitor.com" className="input" />
+          <input aria-label={`Competitor ${i + 1} name`} maxLength={80} value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Competitor" className="input" />
+          <input aria-label={`Competitor ${i + 1} domain`} maxLength={100} value={r.domain} onChange={(e) => set(i, { domain: e.target.value })} placeholder="competitor.com" className="input" />
           <input aria-label={`Competitor ${i + 1} other names`} value={r.aliases} onChange={(e) => set(i, { aliases: e.target.value })} placeholder="optional" className="input" />
           <button type="button" className={buttonClass("ghost", "sm")} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
             Remove

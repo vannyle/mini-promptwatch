@@ -33,7 +33,7 @@ async function Settings({ params }: { params: Promise<{ id: string }> }) {
           <div className={card}>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Brand name" htmlFor="name">
-                <input id="name" name="name" required defaultValue={p.name} className="input" />
+                <input id="name" name="name" required maxLength={100} defaultValue={p.name} className="input" />
               </Field>
               <Field label="Website" htmlFor="websiteUrl">
                 <input id="websiteUrl" name="websiteUrl" type="url" required defaultValue={p.websiteUrl} className="input" />
@@ -57,7 +57,7 @@ async function Settings({ params }: { params: Promise<{ id: string }> }) {
               />
             </Field>
             <Field label="Category" htmlFor="category" help="The market in a few words; used for suggested discovery prompts.">
-              <input id="category" name="category" defaultValue={p.category ?? ""} className="input" />
+              <input id="category" name="category" maxLength={80} defaultValue={p.category ?? ""} className="input" />
             </Field>
           </div>
         </Section>

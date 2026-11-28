@@ -107,13 +107,27 @@ export async function deleteProject(projectId: string) {
 
 const promptText = z.string().trim().min(3).max(2000);
 
-export async function addPrompt(projectId: string, fd: FormData) {
+/** What a form action returns when the input is wrong: a message to show next to the field. */
+export type FormError = { error: string };
+
+/** Why a prompt was refused, in words; `line` is set when several prompts were pasted at once. */
+function promptProblem(text: string, line: number | null): string {
+  const which = line === null ? "The prompt" : `Line ${line}`;
+  return text.length < 3 ? `${which} is too short: a prompt needs at least 3 characters.` : `${which} is too long: a prompt can have at most 2,000 characters.`;
+}
+
+/**
+ * Add one prompt per line. Typing mistakes come back as a message for the form instead of an
+ * exception, and nothing is saved until every line is valid.
+ */
+export async function addPrompt(projectId: string, fd: FormData): Promise<FormError | undefined> {
   id.parse(projectId);
   const texts = String(fd.get("text") ?? "")
     .split("\n")
     .map((s) => s.trim())
-    .filter(Boolean)
-    .map((t) => promptText.parse(t));
+    .filter(Boolean);
+  const bad = texts.findIndex((t) => !promptText.safeParse(t).success);
+  if (bad >= 0) return { error: promptProblem(texts[bad], texts.length > 1 ? bad + 1 : null) };
   if (texts.length) await db().insert(schema.prompts).values(texts.map((text) => ({ projectId, text })));
   refresh();
 }
@@ -151,9 +165,12 @@ export async function researchPromptSuggestions(projectId: string) {
   }
 }
 
-export async function updatePrompt(promptId: string, fd: FormData) {
+export async function updatePrompt(promptId: string, fd: FormData): Promise<FormError | undefined> {
   id.parse(promptId);
-  const text = promptText.parse(fd.get("text"));
+  const raw = String(fd.get("text") ?? "").trim();
+  const parsed = promptText.safeParse(raw);
+  if (!parsed.success) return { error: promptProblem(raw, null) };
+  const text = parsed.data;
   await db().update(schema.prompts).set({ text, updatedAt: new Date() }).where(eq(schema.prompts.id, promptId));
   refresh();
 }
@@ -234,9 +251,29 @@ export async function autofillProject(websiteUrl: string, projectId?: string) {
   }
 }
 
+/** The ticked suggestions as the client sends them; checked whole before anything is applied. */
+const changeInput = z
+  .array(
+    z.discriminatedUnion("kind", [
+      z.object({
+        kind: z.literal("competitor"),
+        competitor: z.object({
+          name: z.string().trim().min(1).max(80),
+          domain: z.string().trim().max(100).nullish(),
+          aliases: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
+        }),
+      }),
+      z.object({ kind: z.literal("alias"), alias: aliasSchema.element }),
+      z.object({ kind: z.literal("category"), value: z.string().trim().min(1).max(80) }),
+      z.object({ kind: z.literal("name"), value: z.string().trim().min(1).max(100) }),
+    ]),
+  )
+  .max(100);
+
 /** Settings: applies the ticked AI suggestions. Only adds, unless a replacement was ticked. */
-export async function applyProjectChanges(projectId: string, changes: Change[]) {
+export async function applyProjectChanges(projectId: string, input: Change[]) {
   id.parse(projectId);
+  const changes = changeInput.parse(input);
   const [p] = await db().select().from(schema.projects).where(eq(schema.projects.id, projectId));
   if (!p) return;
   const competitors = [...p.competitors];
@@ -245,14 +282,13 @@ export async function applyProjectChanges(projectId: string, changes: Change[]) 
   for (const c of changes) {
     if (c.kind === "competitor" && !competitors.some((x) => x.name.toLowerCase() === c.competitor.name.toLowerCase()))
       competitors.push({
-        name: z.string().trim().min(1).max(80).parse(c.competitor.name),
-        ...(c.competitor.domain ? { domain: z.string().trim().max(100).parse(c.competitor.domain) } : {}),
+        name: c.competitor.name,
+        ...(c.competitor.domain ? { domain: c.competitor.domain } : {}),
         aliases: c.competitor.aliases.slice(0, 4).map((a) => ({ text: a, caseSensitive: false })),
       });
-    if (c.kind === "alias" && !aliases.some((x) => x.text.toLowerCase() === c.alias.text.toLowerCase()))
-      aliases.push(aliasSchema.parse([c.alias])[0]);
-    if (c.kind === "category") category = z.string().trim().min(1).max(80).parse(c.value);
-    if (c.kind === "name") name = z.string().trim().min(1).max(100).parse(c.value);
+    if (c.kind === "alias" && !aliases.some((x) => x.text.toLowerCase() === c.alias.text.toLowerCase())) aliases.push(c.alias);
+    if (c.kind === "category") category = c.value;
+    if (c.kind === "name") name = c.value;
   }
   await db().update(schema.projects).set({ name, category, competitors, aliases, updatedAt: new Date() }).where(eq(schema.projects.id, projectId));
   await redetectProjectMentions(projectId);

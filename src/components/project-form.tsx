@@ -122,7 +122,7 @@ export function NewProjectForm({ canAutofill, modelName }: { canAutofill: boolea
         <Label htmlFor="name" ai={ai.has("name")} help="The brand as people write it.">
           Brand name
         </Label>
-        <input id="name" name="name" required value={name} onChange={(e) => (setName(e.target.value), touch("name"))} className="input" placeholder="Acme" />
+        <input id="name" name="name" required maxLength={100} value={name} onChange={(e) => (setName(e.target.value), touch("name"))} className="input" placeholder="Acme" />
       </div>
 
       <div className="grid gap-1.5">
@@ -146,6 +146,7 @@ export function NewProjectForm({ canAutofill, modelName }: { canAutofill: boolea
         <input
           id="category"
           name="category"
+          maxLength={80}
           value={category}
           onChange={(e) => (setCategory(e.target.value), touch("category"))}
           className="input"
@@ -162,6 +163,7 @@ export function NewProjectForm({ canAutofill, modelName }: { canAutofill: boolea
           <div key={i} className="flex flex-wrap items-center gap-2">
             <input
               aria-label={`Alias ${i + 1}`}
+              maxLength={100}
               value={a.text}
               onChange={(e) => (setAliases(aliases.map((x, j) => (j === i ? { ...x, text: e.target.value } : x))), touch("aliases"))}
               placeholder="Other name, e.g. Acme Cloud"
@@ -206,8 +208,8 @@ export function NewProjectForm({ canAutofill, modelName }: { canAutofill: boolea
           return (
             <div key={i} className="space-y-1">
               <div className="grid grid-cols-1 gap-2 rounded-lg border border-line p-2 sm:grid-cols-[1fr_1fr_1.2fr_auto] sm:border-0 sm:p-0">
-                <input aria-label={`Competitor ${i + 1} name`} value={c.name} onChange={(e) => set({ name: e.target.value })} placeholder="Competitor" className="input" />
-                <input aria-label={`Competitor ${i + 1} domain`} value={c.domain} onChange={(e) => set({ domain: e.target.value })} placeholder="competitor.com" className="input" />
+                <input aria-label={`Competitor ${i + 1} name`} maxLength={80} value={c.name} onChange={(e) => set({ name: e.target.value })} placeholder="Competitor" className="input" />
+                <input aria-label={`Competitor ${i + 1} domain`} maxLength={100} value={c.domain} onChange={(e) => set({ domain: e.target.value })} placeholder="competitor.com" className="input" />
                 <input aria-label={`Competitor ${i + 1} other names`} value={c.aliases} onChange={(e) => set({ aliases: e.target.value })} placeholder="optional" className="input" />
                 <button type="button" className={buttonClass("ghost", "sm")} onClick={() => (setCompetitors(competitors.filter((_, j) => j !== i)), touch("competitors"))}>
                   Remove

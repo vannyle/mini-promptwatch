@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { db, schema } from "@/db/client";
 import { addPrompt, deletePrompt, runStep, updatePrompt } from "@/app/actions";
 import { buttonClass } from "@/components/button-class";
-import { ListKeys, MenuDetails, PromptAdder, PromptRow, SubmitButton, ToggleLink } from "@/components/client";
+import { ListKeys, MenuDetails, PromptAdder, PromptRow, SidePanel, SubmitButton, ToggleLink } from "@/components/client";
 import { loadPromptDetail, PromptPeek } from "@/components/prompt-detail";
 import { ProviderNotice } from "@/components/provider-notice";
 import { RunMenu } from "@/components/run-menu";
@@ -499,7 +499,7 @@ async function Answers({ params, searchParams }: { params: Promise<{ id: string 
               )}
 
               {detail && (
-                <div className="panel-in fixed inset-0 z-40 bg-surface lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[calc(100dvh-3rem)] lg:overflow-hidden lg:rounded-[10px] lg:border lg:border-line lg:shadow-float">
+                <SidePanel label="Answers" className="panel-in fixed inset-0 z-40 bg-surface lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[calc(100dvh-3rem)] lg:overflow-hidden lg:rounded-[10px] lg:border lg:border-line lg:shadow-float">
                   <PromptPeek
                     d={detail}
                     project={p}
@@ -513,7 +513,7 @@ async function Answers({ params, searchParams }: { params: Promise<{ id: string 
                       modelHref: (m) => href({ model: m }),
                     }}
                   />
-                </div>
+                </SidePanel>
               )}
             </div>
           </ListKeys>
