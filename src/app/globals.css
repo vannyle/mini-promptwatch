@@ -271,6 +271,31 @@ summary {
   .table tbody tr:last-child td {
     border-bottom: 0;
   }
+  /* Pinned columns need an opaque background that still follows the row hover. */
+  .table .sticky-col,
+  .table .sticky-col-right {
+    background: var(--gray-1);
+  }
+  .table thead .sticky-col,
+  .table thead .sticky-col-right,
+  .table tfoot .sticky-col,
+  .table tfoot .sticky-col-right {
+    background: var(--gray-2);
+  }
+  .table tbody tr:hover .sticky-col,
+  .table tbody tr:hover .sticky-col-right {
+    background: var(--gray-2);
+  }
+  .table .sticky-col {
+    box-shadow: inset -1px 0 0 var(--gray-5);
+  }
+  .table .sticky-col-right {
+    box-shadow: inset 1px 0 0 var(--gray-5);
+  }
+  .table tfoot td {
+    height: 2.25rem;
+    border-bottom: 0;
+  }
 
   .scroll-x {
     overflow-x: auto;

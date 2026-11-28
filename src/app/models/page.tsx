@@ -1,8 +1,11 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { env, parseModelRef, providerConfigured } from "@/env";
-import { AppShell } from "@/components/shell";
-import { Mono, PageHeader, Section, StatusDot } from "@/components/ui";
+import { Badge, Ext, Mono, PageHeader, Section, StatusDot } from "@/components/ui";
+import { CATALOG, CHECKED_ON, ROLE_LABEL, type Role } from "@/lib/model-catalog";
+import { modelName } from "@/lib/run-errors";
+
+const ROLE_KIND: Record<Role, string> = { best: "ok", default: "related", budget: "pending", preview: "mixed" };
 
 const ROLE: Record<string, [string, string]> = {
   EXTRACT_MODEL: ["Extract claims", "Splits each answer into single, checkable facts about the brand."],
@@ -10,14 +13,21 @@ const ROLE: Record<string, [string, string]> = {
   JUDGE_MODEL: ["Check claims", "Reads the brand's pages and decides whether each fact holds."],
 };
 
-function ModelRow({ title, description, model, ready }: { title: string; description?: string; model: string; ready: boolean }) {
+function roleOf(ref: string): Role | undefined {
+  for (const c of Object.values(CATALOG)) for (const m of c.models) if (m.ref === ref) return m.role;
+}
+
+function ModelRow({ title, description, model, ready, extra }: { title: string; description?: string; model: string; ready: boolean; extra?: string }) {
   return (
     <li className="flex items-start gap-3 px-5 py-4">
       <StatusDot tone={ready ? "ok" : "off"} />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="text-sm font-medium">{title}</div>
+        <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+          {title}
+          {roleOf(model) && <Badge kind={ROLE_KIND[roleOf(model)!]} dot={false}>{ROLE_LABEL[roleOf(model)!]}</Badge>}
+        </div>
         {description && <p className="text-[13px] text-muted">{description}</p>}
-        <p className={`text-xs ${ready ? "text-muted" : "text-warn-fg"}`}>{ready ? "Ready" : "No API key: skipped, never faked"}</p>
+        <p className={`text-xs ${ready ? "text-muted" : "text-warn-fg"}`}>{ready ? `Ready${extra ? ` · ${extra}` : ""}` : "No API key: skipped, never faked"}</p>
       </div>
       <Mono className="hidden shrink-0 text-muted sm:block">{model}</Mono>
     </li>
@@ -30,17 +40,17 @@ async function Models() {
   const answers = env().ANSWER_MODELS.map(parseModelRef);
   const roles = (["EXTRACT_MODEL", "GROUP_MODEL", "JUDGE_MODEL"] as const).map((k) => ({ k, ...parseModelRef(env()[k]) }));
   const ready = answers.filter((m) => providerConfigured(m.provider)).length;
+  const inUse = new Set([...answers, ...roles].map((m) => `${m.provider}:${m.model}`));
   return (
-    <AppShell>
       <div className="space-y-8">
         <PageHeader
           title="Models"
           description={`Set in .env (ANSWER_MODELS, EXTRACT_MODEL, GROUP_MODEL, JUDGE_MODEL and the provider keys). ${ready} of ${answers.length} answer models are ready.`}
         />
-        <Section divider title="Answer models" description="They reply to every prompt with web search on. Each one is a column on the Answers page.">
+        <Section divider title="Answer models" description="They reply to every prompt, with web search where the provider and key allow it. Each one is a column on the Answers page.">
           <ul className="divide-y divide-line overflow-hidden rounded-[10px] border border-line">
             {answers.map((m) => (
-              <ModelRow key={`${m.provider}:${m.model}`} title={`${m.provider}:${m.model}`} model={m.provider} ready={providerConfigured(m.provider)} />
+              <ModelRow key={`${m.provider}:${m.model}`} title={modelName(`${m.provider}:${m.model}`)} model={`${m.provider}:${m.model}`} ready={providerConfigured(m.provider)} extra={env().WEB_SEARCH_OFF.includes(m.provider) ? "web search off (WEB_SEARCH_OFF)" : "web search on"} />
             ))}
           </ul>
         </Section>
@@ -57,8 +67,56 @@ async function Models() {
             ))}
           </ul>
         </Section>
+        {Object.entries(CATALOG).map(([provider, c]) => (
+          <Section
+            key={provider}
+            divider
+            title={`${c.name}: which model to use`}
+            description={
+              <>
+                Checked {CHECKED_ON} against <Ext href={c.docs}>Google&apos;s model docs</Ext>, pricing and rate limits. Model lists and free-tier limits change often; check again before a demo.
+              </>
+            }
+          >
+            <div className="table-card">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Role</th>
+                    <th>Free tier</th>
+                    <th>Web search on free tier</th>
+                    <th className="text-right">Paid, per 1M tokens in / out</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {c.models.map((m) => (
+                    <tr key={m.ref}>
+                      <td className="!whitespace-normal">
+                        <div className="flex flex-wrap items-center gap-2 font-medium">
+                          {modelName(m.ref)}
+                          {inUse.has(m.ref) && <Badge kind="ok">In use</Badge>}
+                        </div>
+                        <Mono className="text-muted">{m.ref}</Mono>
+                        <p className="mt-1 max-w-md text-xs text-muted">{m.note}</p>
+                      </td>
+                      <td>
+                        <Badge kind={ROLE_KIND[m.role]} dot={false}>
+                          {ROLE_LABEL[m.role]}
+                        </Badge>
+                      </td>
+                      <td className={m.freeTier ? "" : "text-muted"}>{m.freeTier ? "Yes" : "No"}</td>
+                      <td className="text-muted">{m.freeSearch ? "Yes" : "No"}</td>
+                      <td className="text-right text-[13px]">{m.price}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {c.caveat && <p className="text-xs text-muted">{c.caveat}</p>}
+          </Section>
+        ))}
       </div>
-    </AppShell>
   );
 }
 

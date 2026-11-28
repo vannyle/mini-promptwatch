@@ -15,6 +15,13 @@
       "when": 1795633524807,
       "tag": "0001_init",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795785801056,
+      "tag": "0002_prompt_groups",
+      "breakpoints": true
     }
   ]
 }

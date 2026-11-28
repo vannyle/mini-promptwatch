@@ -2,6 +2,7 @@ import { generateText, isStepCount } from "ai";
 import type { Citation } from "@/db/schema";
 import type { ProviderName } from "@/env";
 import { normalizeCitations } from "@/lib/citations";
+import { throttle } from "@/lib/llm/throttle";
 import { resolveModel, webSearchTools } from "@/lib/llm/models";
 
 /**
@@ -38,6 +39,7 @@ export function countWebSearches(steps: StepLike[]): number {
 }
 
 export async function answerPrompt(provider: ProviderName, model: string, prompt: string): Promise<AnswerResult> {
+  await throttle(provider);
   const started = Date.now();
   const tools = webSearchTools(provider);
   const res = await generateText({

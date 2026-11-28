@@ -134,3 +134,25 @@ export function selectClaimDriven(
     .sort((a, b) => b.score - a.score);
   return scored.slice(0, limit).map((e) => e.url);
 }
+
+/** Subdomains that often hold a brand's docs and help pages, tried during discovery. */
+export const SUPPORT_HOST_PREFIXES = ["docs", "help", "support"] as const;
+
+/**
+ * Origins to try for docs and help pages: docs., help. and support. on each brand domain,
+ * minus the website's own host and duplicates. "www.netlify.com" → https://docs.netlify.com, …
+ */
+export function supportOrigins(websiteUrl: string, brandDomains: string[] = []): string[] {
+  let site = "";
+  try {
+    site = new URL(websiteUrl).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    /* ignore */
+  }
+  const bases = [...new Set([site, ...brandDomains].map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "")).filter(Boolean))]
+    // A brand domain that is itself a docs or help host has no further subdomains to try.
+    .filter((d) => !SUPPORT_HOST_PREFIXES.some((p) => d.startsWith(`${p}.`)));
+  const out = new Set<string>();
+  for (const b of bases) for (const p of SUPPORT_HOST_PREFIXES) if (`${p}.${b}` !== site) out.add(`https://${p}.${b}`);
+  return [...out];
+}

@@ -45,7 +45,7 @@ Today: Overview · Prompts · Runs · Claims · Sources · Settings.
 Proposed: **Overview · Answers · Claims · Fixes · Sources · Settings**
 
 - **Answers** merges Prompts and Runs into one prompt × model matrix (rows = prompts, columns = models, cell = mentioned / not mentioned / error). Click a cell to open the answer in a side panel.
-- **Fixes** promotes "Needs update" out of a Sources tab. It is the deliverable a marketer actually acts on.
+- **Fixes** (since renamed **Needs update**, the assignment's term) promotes "Needs update" out of a Sources tab. It is the deliverable a marketer actually acts on.
 - Cost moves into Settings → Usage, keeping a small "last run $0.42" line in the run bar.
 
 ### 4.2 Overview: three rows that answer the three questions
@@ -114,7 +114,7 @@ Left, roughly in order of value:
 7. **Table view and CSV behind each chart** (Primer). The bars are already next to their numbers, so this is mostly an export button.
 8. **Dark mode pass.** Tokens exist and the outcome colours have dark variants, but no screen has been checked in dark mode.
 9. **Answer view.** Not touched yet: brand mentions and claim spans are highlighted, but it could reuse the evidence split layout (answer left, claims and outcomes right).
-10. **README.** Describe the new tabs (Answers, Fixes) and the Claims keyboard keys.
+10. **README.** Describe the new tabs (Answers, Needs update) and the Claims keyboard keys.
 
 ## Sources
 

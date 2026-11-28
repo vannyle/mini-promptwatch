@@ -1,5 +1,7 @@
+import { resolveHighlights, type HighlightRange } from "@/lib/text/highlights";
 import { ArrowLeft, Globe, Inbox, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { ToggleLink } from "@/components/client";
 import type { ReactNode } from "react";
 
 export function pct(n: number | null | undefined, digits = 0): string {
@@ -144,7 +146,7 @@ export const OUTCOME_FILL: Record<string, string> = {
 export function Meter({ value, label: aria, highlight = false }: { value: number | null | undefined; label: string; highlight?: boolean }) {
   const w = value === null || value === undefined ? 0 : Math.max(0, Math.min(1, value)) * 100;
   return (
-    <div role="img" aria-label={`${aria}: ${pct(value)}`} className="h-1.5 w-full min-w-16 overflow-hidden rounded-full bg-track">
+    <div role="img" aria-label={`${aria}: ${pct(value)}`} className="h-1.5 w-full min-w-0 overflow-hidden rounded-full bg-track">
       <div className={`h-full rounded-full ${highlight ? "bg-accent" : "bg-bar"}`} style={{ width: `${w}%` }} />
     </div>
   );
@@ -326,7 +328,7 @@ export function Segmented({ items, label: aria }: { items: Array<{ href: string;
     <nav aria-label={aria} className="scroll-x">
       <div className="inline-flex gap-0.5 rounded-lg bg-hover p-0.5">
         {items.map((it) => (
-          <Link
+          <ToggleLink
             key={it.href}
             href={it.href}
             scroll={false}
@@ -337,7 +339,7 @@ export function Segmented({ items, label: aria }: { items: Array<{ href: string;
           >
             {it.label}
             {it.count !== undefined && <span className="tabular-nums text-subtle">{it.count}</span>}
-          </Link>
+          </ToggleLink>
         ))}
       </div>
     </nav>
@@ -377,16 +379,18 @@ export function Mono({ children, className = "" }: { children: ReactNode; classN
   return <span className={`font-mono text-[12.5px] ${className}`}>{children}</span>;
 }
 
-export type Highlight = { start: number; end: number; className: string; title?: string; id?: string };
+export type Highlight = HighlightRange;
 
-/** Render text with non-overlapping highlighted ranges (overlaps keep the first). */
+/**
+ * Render text with highlighted ranges. Overlaps are resolved by resolveHighlights: ranges
+ * marked `focus` win, otherwise the first in text order; covered ranges keep a link anchor.
+ */
 export function Highlighted({ text, ranges }: { text: string; ranges: Highlight[] }) {
-  const sorted = [...ranges].filter((r) => r.end > r.start).sort((a, b) => a.start - b.start);
   const parts: ReactNode[] = [];
   let pos = 0;
-  sorted.forEach((r, i) => {
-    if (r.start < pos) return;
+  resolveHighlights(ranges).forEach((r, i) => {
     if (r.start > pos) parts.push(text.slice(pos, r.start));
+    for (const id of r.coveredIds) parts.push(<span key={`a-${id}`} id={id} aria-hidden />);
     parts.push(
       <mark key={i} id={r.id} title={r.title} className={`rounded px-0.5 ${r.className}`}>
         {text.slice(r.start, r.end)}

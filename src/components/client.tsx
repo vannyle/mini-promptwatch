@@ -20,11 +20,12 @@ import {
   Plus,
   Settings,
   TriangleAlert,
+  Trophy,
   Wrench,
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { buttonClass } from "@/components/button-class";
@@ -177,7 +178,7 @@ export type AliasRow = { text: string; caseSensitive: boolean };
 
 /** Alias rows with a case-sensitive toggle, serialized into a hidden input. */
 export function AliasEditor({ name, initial }: { name: string; initial: AliasRow[] }) {
-  const [rows, setRows] = useState<AliasRow[]>(initial.length ? initial : [{ text: "", caseSensitive: true }]);
+  const [rows, setRows] = useState<AliasRow[]>(initial.length ? initial : [{ text: "", caseSensitive: false }]);
   const clean = rows.filter((r) => r.text.trim());
   return (
     <div className="space-y-2">
@@ -187,7 +188,7 @@ export function AliasEditor({ name, initial }: { name: string; initial: AliasRow
           <input
             value={r.text}
             onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
-            placeholder="e.g. Neon"
+            placeholder="Other name, e.g. Acme Cloud"
             className="input min-w-40 flex-1"
           />
           <label className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-muted">
@@ -208,8 +209,8 @@ export function AliasEditor({ name, initial }: { name: string; initial: AliasRow
         <Plus aria-hidden className="size-3.5" /> Add alias
       </button>
       <p className="text-xs text-muted">
-        Turn on case-sensitive for brand names that are also everyday words, so &quot;Neon&quot; matches and &quot;neon lights&quot;
-        doesn&apos;t. Domains always match without case.
+        Tick case-sensitive for names that are also everyday words (a brand called &quot;Resend&quot; shouldn&apos;t match &quot;resend the
+        email&quot;). Domains always match without case.
       </p>
     </div>
   );
@@ -218,11 +219,14 @@ export function AliasEditor({ name, initial }: { name: string; initial: AliasRow
 /** A prompt row that switches to an inline edit form. Row actions show on hover or focus. */
 export function PromptRow({
   text,
+  updateText,
   updateAction,
   deleteAction,
   extra,
 }: {
-  text: string;
+  text: ReactNode;
+  /** The plain text to edit, when `text` is a link or other markup. */
+  updateText?: string;
   updateAction: (fd: FormData) => Promise<void>;
   deleteAction: () => Promise<void>;
   extra?: ReactNode;
@@ -237,7 +241,7 @@ export function PromptRow({
         }}
         className="flex flex-col gap-2 sm:flex-row"
       >
-        <textarea name="text" defaultValue={text} rows={2} className="input flex-1" required minLength={3} />
+        <textarea name="text" defaultValue={updateText ?? (typeof text === "string" ? text : "")} rows={2} className="input flex-1" required minLength={3} />
         <div className="flex gap-2">
           <SubmitButton pendingText="Saving…">Save</SubmitButton>
           <button type="button" className={buttonClass("ghost")} onClick={() => setEditing(false)}>
@@ -339,13 +343,14 @@ const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
     items: [
       { path: "", name: "Overview", icon: LayoutDashboard },
       { path: "/prompts", name: "Answers", icon: MessageSquareText, also: ["/runs"] },
+      { path: "/market", name: "Market", icon: Trophy },
     ],
   },
   {
     label: "Fact-check",
     items: [
       { path: "/claims", name: "Claims", icon: ListChecks },
-      { path: "/fixes", name: "Fixes", icon: Wrench },
+      { path: "/needs-update", name: "Needs update", icon: Wrench, also: ["/fixes"] },
       { path: "/sources", name: "Sources", icon: Globe },
     ],
   },
@@ -402,6 +407,8 @@ function ProjectSwitcher({ projects, currentId }: { projects: ShellProject[]; cu
   const pathname = usePathname();
   const ref = useRef<HTMLDetailsElement>(null);
   const current = projects.find((p) => p.id === currentId);
+  // Switching projects keeps the section you're in (Answers stays Answers), like Vercel and Linear.
+  const section = /^\/projects\/[^/]+(\/(?:prompts|market|claims|needs-update|sources|settings|runs))(?:\/|$)/.exec(pathname)?.[1] ?? "";
   useEffect(() => {
     if (ref.current) ref.current.open = false;
   }, [pathname]);
@@ -422,7 +429,7 @@ function ProjectSwitcher({ projects, currentId }: { projects: ShellProject[]; cu
       <div className="absolute left-0 right-0 z-30 mt-1 min-w-56 rounded-lg border border-line bg-surface p-1 shadow-float">
         <div className="px-2 py-1.5 text-xs font-medium text-muted">Projects</div>
         {projects.map((p) => (
-          <Link key={p.id} href={`/projects/${p.id}`} className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-hover">
+          <Link key={p.id} href={`/projects/${p.id}${section}`} className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-hover">
             <ProjectAvatar name={p.name} />
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
             {p.id === currentId && <Check aria-hidden className="size-3.5 text-accent" />}
@@ -465,7 +472,7 @@ function NavList({ projectId, fixes }: { projectId?: string; fixes?: number }) {
               icon={n.icon}
               name={n.name}
               active={isActive(pathname, base, n.path, n.also)}
-              count={n.path === "/fixes" ? fixes : undefined}
+              count={n.path === "/needs-update" ? fixes : undefined}
             />
           ))}
         </div>
@@ -533,15 +540,27 @@ function SettingsLink({ projectId }: { projectId?: string }) {
   return <NavItem href={href} icon={Settings} name="Settings" active={pathname === href} />;
 }
 
-/** Left sidebar on wide screens: dimmer than the page so the content leads. */
-export function Sidebar({ projects, projectId, fixes }: { projects: ShellProject[]; projectId?: string; fixes?: number }) {
+/** The project in the URL (/projects/[id]/…), read on the client so the shell can live in the root layout. */
+function useProjectId(projects: ShellProject[]): string | undefined {
+  const params = useParams<{ id?: string }>();
+  const id = typeof params?.id === "string" ? params.id : undefined;
+  return id && projects.some((p) => p.id === id) ? id : undefined;
+}
+
+/**
+ * Left sidebar on wide screens: dimmer than the page so the content leads. It lives in the root
+ * layout and stays mounted across navigation, including when switching projects.
+ */
+export function Sidebar({ projects, fixesByProject }: { projects: ShellProject[]; fixesByProject: Record<string, number> }) {
+  const projectId = useProjectId(projects);
+  const fixes = projectId ? fixesByProject[projectId] : undefined;
   return (
     <div className="hidden w-[232px] shrink-0 bg-sidebar md:block">
     <aside className="sticky top-0 flex h-dvh flex-col gap-4 px-3 py-3">
       <ProjectSwitcher projects={projects} currentId={projectId} />
       <NavList projectId={projectId} fixes={fixes} />
       <div className="mt-auto space-y-3">
-        {projectId && <JobStatus projectId={projectId} placement="sidebar" />}
+        {projectId && <JobStatus key={projectId} projectId={projectId} placement="sidebar" />}
         <SettingsLink projectId={projectId} />
         <div className="flex items-center justify-between gap-2 border-t border-line px-2 pt-3">
           <span className="text-[11px] font-medium text-subtle">Mini Promptwatch</span>
@@ -554,7 +573,9 @@ export function Sidebar({ projects, projectId, fixes }: { projects: ShellProject
 }
 
 /** Top bar on phones: project switcher and a menu with the same items as the sidebar. */
-export function MobileBar({ projects, projectId, fixes }: { projects: ShellProject[]; projectId?: string; fixes?: number }) {
+export function MobileBar({ projects, fixesByProject }: { projects: ShellProject[]; fixesByProject: Record<string, number> }) {
+  const projectId = useProjectId(projects);
+  const fixes = projectId ? fixesByProject[projectId] : undefined;
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [lastPath, setLastPath] = useState(pathname);
@@ -653,6 +674,179 @@ export function ProjectDirectory({ projects }: { projects: DirectoryProject[] })
         ))}
       </ul>
       {shown.length === 0 && <p className="border-y border-line py-12 text-center text-[13px] text-muted">No projects match “{q}”.</p>}
+    </div>
+  );
+}
+
+/**
+ * Inline "add prompts" input: Enter saves, Shift+Enter starts a new line, and pasting several
+ * lines adds one prompt per line.
+ */
+export function PromptAdder({ action, autoFocus = false, keepOpenHref }: { action: (fd: FormData) => Promise<void>; autoFocus?: boolean; keepOpenHref?: string }) {
+  const form = useRef<HTMLFormElement>(null);
+  const router = useRouter();
+  return (
+    <form
+      ref={form}
+      action={async (fd) => {
+        await action(fd);
+        form.current?.reset();
+        // Stay in "adding" mode so the box doesn't disappear after the first prompt.
+        if (keepOpenHref) router.replace(keepOpenHref, { scroll: false });
+        form.current?.querySelector("textarea")?.focus();
+      }}
+      className="flex items-start gap-2"
+    >
+      <textarea
+        name="text"
+        rows={1}
+        required
+        autoFocus={autoFocus}
+        placeholder="Add a prompt a buyer would ask… (paste several lines to add several)"
+        className="input min-h-8 flex-1 resize-y field-sizing-content"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }
+        }}
+      />
+      <SubmitButton pendingText="Adding…">Add</SubmitButton>
+    </form>
+  );
+}
+
+/**
+ * List keyboard for a list with a side peek (Linear-style). Rows carry `data-row`, `data-peek`
+ * (open in the peek), `data-page` (full page) and optionally `data-rerun` (a form id).
+ * J/K or ↓/↑ move (and the peek follows when open), Space toggles the peek, Enter opens the
+ * full page, R re-runs, Esc closes the peek.
+ */
+export function ListKeys({ children, openIndex, closeHref }: { children: ReactNode; openIndex: number; closeHref: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const index = useRef(openIndex);
+  const router = useRouter();
+  useEffect(() => {
+    index.current = openIndex;
+  }, [openIndex]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const rows = () => [...el.querySelectorAll<HTMLElement>("[data-row]")];
+    const paint = (scroll: boolean) =>
+      rows().forEach((r, i) => {
+        if (i === index.current) {
+          r.setAttribute("data-active", "true");
+          if (scroll) r.scrollIntoView({ block: "nearest" });
+        } else r.removeAttribute("data-active");
+      });
+    paint(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(t.tagName))) return;
+      const list = rows();
+      if (!list.length) return;
+      const open = openIndex >= 0;
+      const move = (d: number) => {
+        index.current = Math.max(0, Math.min(list.length - 1, (index.current < 0 ? (d > 0 ? -1 : list.length) : index.current) + d));
+        if (open && list[index.current]?.dataset.peek) router.push(list[index.current].dataset.peek!, { scroll: false });
+      };
+      const row = list[index.current];
+      if (e.key === "j" || e.key === "ArrowDown") move(1);
+      else if (e.key === "k" || e.key === "ArrowUp") move(-1);
+      else if (e.key === " ") {
+        if (open) router.push(closeHref, { scroll: false });
+        else router.push((row ?? list[0]).dataset.peek!, { scroll: false });
+      } else if (e.key === "Enter" && row?.dataset.page) router.push(row.dataset.page);
+      else if (e.key === "Escape" && open) router.push(closeHref, { scroll: false });
+      else if ((e.key === "r" || e.key === "R") && row) {
+        const form = (open ? document.getElementById("rerun-prompt") : null) ?? (row.dataset.rerun ? document.getElementById(row.dataset.rerun) : null);
+        (form as HTMLFormElement | null)?.requestSubmit();
+      } else return;
+      e.preventDefault();
+      paint(true);
+    };
+    const observer = new MutationObserver(() => paint(false));
+    observer.observe(el, { childList: true, subtree: true });
+    document.addEventListener("keydown", onKey);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [router, closeHref, openIndex]);
+  return <div ref={box}>{children}</div>;
+}
+
+/**
+ * A details/summary menu that behaves like a menu button: a mouse click doesn't leave a focus
+ * ring (keyboard focus still shows one), and a click outside closes it.
+ */
+export function MenuDetails({ summary, children, summaryClassName = "" }: { summary: ReactNode; children: ReactNode; summaryClassName?: string }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
+    };
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, []);
+  return (
+    <details ref={ref} className="relative">
+      <summary onMouseDown={(e) => e.preventDefault()} className={`cursor-pointer list-none [&::-webkit-details-marker]:hidden ${summaryClassName}`}>
+        {summary}
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+/** Run status under the phone top bar, for the project in the URL. */
+export function MobileJobStatus({ projects }: { projects: ShellProject[] }) {
+  const projectId = useProjectId(projects);
+  return projectId ? <JobStatus key={projectId} projectId={projectId} placement="mobile" /> : null;
+}
+
+/** A link used as a toggle (segmented controls): drops focus after a mouse click so no ring lingers; keyboard focus still shows. */
+export function ToggleLink(props: React.ComponentProps<typeof Link>) {
+  return <Link {...props} onMouseUp={(e) => e.currentTarget.blur()} />;
+}
+
+export type CompetitorRow = { name: string; domain: string; aliases: string };
+
+/**
+ * Competitors as rows (name, domain, other names), serialized into the existing
+ * "Name | domain | alias, alias" text field the server parses.
+ */
+export function CompetitorEditor({ name, initial }: { name: string; initial: CompetitorRow[] }) {
+  const [rows, setRows] = useState<CompetitorRow[]>(initial.length ? initial : [{ name: "", domain: "", aliases: "" }]);
+  const value = rows
+    .filter((r) => r.name.trim())
+    .map((r) => [r.name.trim(), r.domain.trim(), r.aliases.trim()].join(" | ").replace(/( \| )+$/, ""))
+    .join("\n");
+  const set = (i: number, patch: Partial<CompetitorRow>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  return (
+    <div className="space-y-2">
+      <input type="hidden" name={name} value={value} />
+      <div className="hidden grid-cols-[1fr_1fr_1.2fr_auto] gap-2 px-0.5 text-xs text-muted sm:grid">
+        <span>Name</span>
+        <span>Domain</span>
+        <span>Other names (comma separated)</span>
+        <span className="w-16" />
+      </div>
+      {rows.map((r, i) => (
+        <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-line p-2 sm:grid-cols-[1fr_1fr_1.2fr_auto] sm:border-0 sm:p-0">
+          <input aria-label={`Competitor ${i + 1} name`} value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Competitor" className="input" />
+          <input aria-label={`Competitor ${i + 1} domain`} value={r.domain} onChange={(e) => set(i, { domain: e.target.value })} placeholder="competitor.com" className="input" />
+          <input aria-label={`Competitor ${i + 1} other names`} value={r.aliases} onChange={(e) => set(i, { aliases: e.target.value })} placeholder="optional" className="input" />
+          <button type="button" className={buttonClass("ghost", "sm")} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+            Remove
+          </button>
+        </div>
+      ))}
+      <button type="button" className={buttonClass("ghost", "sm")} onClick={() => setRows([...rows, { name: "", domain: "", aliases: "" }])}>
+        <Plus aria-hidden className="size-3.5" /> Add competitor
+      </button>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-export const JUDGE_PROMPT_VERSION = "judge-v1";
+export const JUDGE_PROMPT_VERSION = "judge-v2";
 
 export const JUDGE_SYSTEM = `You check one statement about a brand against excerpts from web pages.
 
@@ -14,14 +14,18 @@ stance:
 - "supports": the sentence (with its page context) says the statement is true.
 - "contradicts": it says something incompatible: a different price, a different limit, the feature missing.
 - "related": same topic, but it does not settle the question.
+- A range, maximum or "up to" value does not contradict a stated minimum, default or starting value (and the other
+  way round) unless the statement says it is the only option; label it "related".
 
 hint (only for "related", otherwise "none"): "toward_true" or "toward_false" if the sentence makes the statement
 more or less likely without settling it.
 
 as_of:
-- "past": the text itself frames this as an earlier state ("previously…", "until March we offered…", or a dated
-  announcement describing a change).
-- "current": everything else. Permanent facts, like a founding year, are current.
+- "past": the sentence itself describes an earlier state or a change ("previously…", "until March we offered…",
+  "we changed X", "instead of A you now get B", "starting today…").
+- "current": everything else, including plan facts stated in the present tense inside an announcement or older post
+  ("Each month receives 100 GB…") when the page has no note saying they changed. The page date is handled separately.
+  Permanent facts, like a founding year, are current.
 
 explanation: one short sentence on why you chose the stance.`;
 

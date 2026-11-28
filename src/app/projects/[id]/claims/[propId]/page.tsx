@@ -221,7 +221,7 @@ async function ClaimDetail({
                             <a href={textFragmentUrl(page.finalUrl ?? page.url, q.quote)} target="_blank" rel="noreferrer" className="hover:text-accent-fg hover:underline">
                               open on page
                             </a>{" "}
-                            · <A href={`/projects/${p.id}/sources/${page.id}#q-${q.id}`}>see in stored text</A>
+                            · <A href={`/projects/${p.id}/sources/${page.id}?claim=${propId}#q-${q.id}`}>see in stored text</A>
                           </div>
                         </li>
                       ))}

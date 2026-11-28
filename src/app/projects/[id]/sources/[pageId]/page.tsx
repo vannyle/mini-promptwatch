@@ -7,10 +7,21 @@ import { SubmitButton } from "@/components/client";
 import { A, Badge, day, Empty, Ext, Highlighted, PageHeader, STANCE_MARK, when } from "@/components/ui";
 import { PAGE_TYPES } from "@/lib/crawl/page-type";
 import { isUuid, loadProject } from "@/lib/project";
+import { latestChecks } from "@/pipeline/judge-claims";
 
-async function PageViewer({ params }: { params: Promise<{ id: string; pageId: string }> }) {
+async function PageViewer({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string; pageId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const p = await loadProject(params);
   const { pageId } = await params;
+  // Opened from a claim (?claim=<propositionId>): its quotes are coloured by its own labels
+  // and win where quotes for other claims overlap.
+  const sp = await searchParams;
+  const focusProp = typeof sp.claim === "string" && isUuid(sp.claim) ? sp.claim : null;
   if (!isUuid(pageId)) notFound();
   const [page] = await db()
     .select()
@@ -24,8 +35,11 @@ async function PageViewer({ params }: { params: Promise<{ id: string; pageId: st
     .innerJoin(schema.propositions, eq(schema.checks.propositionId, schema.propositions.id))
     .where(eq(schema.evidenceQuotes.pageId, page.id));
   const text = page.text ?? "";
+  // Only quotes from each claim's latest check: older checks of the same claim are history.
+  const latest = await latestChecks([...new Set(quotes.map((x) => x.propId))]);
+  const current = quotes.filter(({ q, propId }) => latest.get(propId)?.id === q.checkId);
   // Each quote is checked again here: the stored text at its offsets must equal it.
-  const verified = quotes.filter(({ q }) => text.slice(q.startOffset, q.endOffset) === q.quote);
+  const verified = current.filter(({ q }) => text.slice(q.startOffset, q.endOffset) === q.quote);
 
   return (
     <div className="space-y-6">
@@ -79,7 +93,7 @@ async function PageViewer({ params }: { params: Promise<{ id: string; pageId: st
       {verified.length > 0 && (
         <div className="space-y-2 text-[13px]">
           <div className="font-medium">
-            {verified.length} quote(s) highlighted{quotes.length !== verified.length ? ` (${quotes.length - verified.length} no longer match)` : ""}
+            {verified.length} quote(s) highlighted, from each claim&apos;s latest check{current.length !== verified.length ? ` (${current.length - verified.length} no longer match)` : ""}
           </div>
           <ul className="space-y-1">
             {verified.map(({ q, statement, propId }) => (
@@ -100,12 +114,13 @@ async function PageViewer({ params }: { params: Promise<{ id: string; pageId: st
         {text ? (
           <Highlighted
             text={text}
-            ranges={verified.map(({ q, statement }) => ({
+            ranges={verified.map(({ q, statement, propId }) => ({
               start: q.startOffset,
               end: q.endOffset,
               className: STANCE_MARK[q.stance],
               title: `${q.stance}${q.asOf === "past" ? ", past" : ""}: ${statement}`,
               id: `q-${q.id}`,
+              focus: propId === focusProp,
             }))}
           />
         ) : (
@@ -116,10 +131,10 @@ async function PageViewer({ params }: { params: Promise<{ id: string; pageId: st
   );
 }
 
-export default function Page({ params }: PageProps<"/projects/[id]/sources/[pageId]">) {
+export default function Page({ params, searchParams }: PageProps<"/projects/[id]/sources/[pageId]">) {
   return (
     <Suspense fallback={<div aria-busy="true" className="skeleton h-40 w-full" />}>
-      <PageViewer params={params} />
+      <PageViewer params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

@@ -11,6 +11,9 @@ import { verifyQuote } from "@/lib/text/verify-quote";
 import { noProgress, type Progress } from "./jobs";
 import { retrieve } from "./retrieve";
 
+/** How many earlier checks of a claim keep their evidence pages in the judge's set on a re-check. */
+export const PREVIOUS_CHECKS = 3;
+
 /**
  * The fact check for one proposition:
  * retrieval → judge call (quotes + labels only) → quote verification against stored
@@ -22,7 +25,7 @@ import { retrieve } from "./retrieve";
 
 export type JudgeStats = { checked: number; failed: number; proposed: number; rejected: number; repaired: number };
 
-export async function judgeProposition(propositionId: string): Promise<{ checkId: string; proposed: number; rejected: number; repaired: number }> {
+export async function judgeProposition(propositionId: string, extraUrls: string[] = []): Promise<{ checkId: string; proposed: number; rejected: number; repaired: number }> {
   const [row] = await db()
     .select({ prop: schema.propositions, project: schema.projects })
     .from(schema.propositions)
@@ -31,7 +34,27 @@ export async function judgeProposition(propositionId: string): Promise<{ checkId
   if (!row) throw new Error("proposition not found");
   const { prop, project } = row;
   const brandWords = [project.name, ...project.aliases.map((a) => a.text)].flatMap((s) => s.toLowerCase().split(/\W+/)).filter(Boolean);
-  const pages = await retrieve(project.id, prop, brandWords);
+  // On a re-check, the pages behind the claim's earlier verdicts come first (supports or
+  // contradicts quotes from its last PREVIOUS_CHECKS checks), then extra evidence URLs from
+  // Settings, then pages found for this claim by claim-driven discovery (`extraUrls` here).
+  const earlier = await db()
+    .select({ id: schema.checks.id })
+    .from(schema.checks)
+    .where(and(eq(schema.checks.propositionId, propositionId), sql`${schema.checks.finishedAt} is not null`, sql`${schema.checks.error} is null`))
+    .orderBy(desc(schema.checks.startedAt))
+    .limit(PREVIOUS_CHECKS);
+  const previous = earlier.length
+    ? await db()
+        .select({ pageId: schema.evidenceQuotes.pageId, start: schema.evidenceQuotes.startOffset, end: schema.evidenceQuotes.endOffset })
+        .from(schema.evidenceQuotes)
+        .where(
+          and(
+            inArray(schema.evidenceQuotes.checkId, earlier.map((c) => c.id)),
+            inArray(schema.evidenceQuotes.stance, ["supports", "contradicts"]),
+          ),
+        )
+    : [];
+  const pages = await retrieve(project.id, prop, brandWords, project.seedUrls, { previous, discoveredUrls: extraUrls });
   const model = env().JUDGE_MODEL;
 
   const [check] = await db()
@@ -148,6 +171,42 @@ export async function judgeProposition(propositionId: string): Promise<{ checkId
   }
 }
 
+/**
+ * Re-decide a finished check from what is stored (source pages, verified quotes, page tiers),
+ * with no model call. Used after a change to the outcome rules. Returns the old and new outcome.
+ */
+export async function recomputeOutcome(checkId: string) {
+  const [check] = await db().select().from(schema.checks).where(eq(schema.checks.id, checkId));
+  if (!check || !check.finishedAt || check.error || !check.outcome) return null;
+  const verdictRows = await db()
+    .select({ pageId: schema.sourceVerdicts.pageId, page: schema.pages })
+    .from(schema.sourceVerdicts)
+    .innerJoin(schema.pages, eq(schema.sourceVerdicts.pageId, schema.pages.id))
+    .where(eq(schema.sourceVerdicts.checkId, checkId));
+  const quotes = await db().select().from(schema.evidenceQuotes).where(eq(schema.evidenceQuotes.checkId, checkId));
+  const sources: SourceInput[] = verdictRows.map(({ page }) => {
+    const qs = quotes.filter((q) => q.pageId === page.id).map((q) => ({ stance: q.stance, asOf: q.asOf, hint: q.hint }));
+    return {
+      pageId: page.id,
+      url: page.finalUrl ?? page.url,
+      pageType: page.pageType,
+      isBrand: page.isBrand,
+      tier: page.tier,
+      date: page.modifiedAt ?? page.publishedAt ?? page.lastModified ?? page.sitemapLastmod ?? null,
+      verdict: sourceVerdict(qs),
+      quotes: qs,
+    };
+  });
+  const d = decideOutcome(sources);
+  const before = { outcome: check.outcome, leaning: check.leaning, brandInconsistent: check.brandInconsistent };
+  await db()
+    .update(schema.checks)
+    .set({ outcome: d.outcome, leaning: d.leaning, brandInconsistent: d.brandInconsistent, decidingPageId: d.decidingPageId, explanation: d.explanation })
+    .where(eq(schema.checks.id, checkId));
+  await recomputeFlags(checkId);
+  return { before, after: { outcome: d.outcome, leaning: d.leaning, brandInconsistent: d.brandInconsistent } };
+}
+
 /** Rebuild "Needs update" flags for a check, e.g. after the user marks a claim. */
 export async function recomputeFlags(checkId: string) {
   const [check] = await db().select().from(schema.checks).where(eq(schema.checks.id, checkId));
@@ -197,7 +256,7 @@ export async function latestChecks(propositionIds: string[]) {
  */
 export async function judgeClaims(
   projectId: string,
-  opts: { propositionIds?: string[]; all?: boolean; progress?: Progress } = {},
+  opts: { propositionIds?: string[]; all?: boolean; progress?: Progress; extraUrls?: Map<string, string[]> } = {},
 ): Promise<JudgeStats> {
   const progress = opts.progress ?? noProgress;
   const props = await db()
@@ -225,7 +284,7 @@ export async function judgeClaims(
     ids.map((id) =>
       limit(async () => {
         try {
-          const r = await judgeProposition(id);
+          const r = await judgeProposition(id, opts.extraUrls?.get(id) ?? []);
           stats.checked++;
           stats.proposed += r.proposed;
           stats.rejected += r.rejected;

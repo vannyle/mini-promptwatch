@@ -5,7 +5,6 @@ import { connection } from "next/server";
 import { db, schema } from "@/db/client";
 import { buttonClass } from "@/components/button-class";
 import { ProjectDirectory } from "@/components/client";
-import { AppShell } from "@/components/shell";
 import { ago, Empty, PageHeader, shortUrl } from "@/components/ui";
 
 const STEPS = [
@@ -37,7 +36,6 @@ export default async function Home() {
   }));
 
   return (
-    <AppShell>
       <div className="space-y-8">
         <PageHeader
           eyebrow="Mini Promptwatch"
@@ -84,6 +82,5 @@ export default async function Home() {
           </ol>
         </section>
       </div>
-    </AppShell>
   );
 }

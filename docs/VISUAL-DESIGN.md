@@ -69,7 +69,7 @@ Not taken: reference app's 4px control radius (we keep 6px, closer to Vercel/Lin
 ### 3.1 Shell
 - **Left sidebar, 232px**, one step darker than the page (`--surface-sidebar`), no border, just the tone change.
   - Top: project switcher (name + site favicon/initial, opens a list of projects, "New project").
-  - Nav, in workflow order, 16px icons (lucide, 1.5 stroke): Overview, Answers, Claims, Fixes (with count), Sources.
+  - Nav, in workflow order, 16px icons (lucide, 1.5 stroke): Overview, Answers, Claims, Needs update (with count), Sources.
   - Bottom: Settings, and the run status ("Running · extracting 12/40") so progress is visible on every page.
 - **Main area**: max-width 1200px, 32px side padding (16px on phones).
 - **Page header**, the same on every page: title (heading-20), one-line description (muted), primary action on the right (for example "Run all" on Overview, "Add prompts" on Answers).
@@ -124,7 +124,7 @@ Not taken: reference app's 4px control radius (we keep 6px, closer to Vercel/Lin
 1. Tokens (gray scale, accent, semantic, radius, spacing) and fonts in `globals.css` and `layout.tsx`.
 2. App shell: sidebar with project switcher, page header component, mobile top bar.
 3. Base components in `ui.tsx`: Button, Badge, SegmentedControl, KPI strip, Empty, table styles.
-4. Restyle the pages onto them: Overview, Answers, Claims, claim detail, Fixes, Sources, Settings, run view.
+4. Restyle the pages onto them: Overview, Answers, Claims, claim detail, Needs update, Sources, Settings, run view.
 5. Dark mode pass and a phone-width pass.
 6. Optional: ⌘K command menu.
 

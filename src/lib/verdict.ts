@@ -56,6 +56,34 @@ export function decideOutcome(sources: SourceInput[]): OutcomeResult {
   if (brand.length > 0) {
     const tier = Math.min(...brand.map((s) => s.tier!));
     const atTier = brand.filter((s) => s.tier === tier);
+
+    // A higher tier that covers the topic (current "related" quotes) without settling it blocks
+    // lower tiers: a blog alone can't confirm what the pricing pages leave open. The lower
+    // tier only gives a lean. A higher tier with no quotes at all doesn't block.
+    const coveringTiers = sources
+      .filter((s) => s.isBrand && s.tier !== null && s.tier < tier && s.verdict === "nothing_relevant")
+      .filter((s) => s.quotes.some((q) => q.asOf === "current" && q.stance === "related"))
+      .map((s) => s.tier!);
+    if (coveringTiers.length) {
+      const higher = Math.min(...coveringTiers);
+      const verdicts = new Set(atTier.map((s) => s.verdict));
+      const leaning: Leaning | null =
+        verdicts.size === 1 && verdicts.has("supports") ? "leans_confirmed" : verdicts.size === 1 && verdicts.has("contradicts") ? "leans_conflicting" : null;
+      const higherTypes = [...new Set(sources.filter((s) => s.isBrand && s.tier === higher && s.verdict === "nothing_relevant").map((s) => s.pageType))];
+      const lowerTypes = [...new Set(atTier.map((s) => s.pageType))];
+      const verb = leaning === "leans_conflicting" ? "contradict" : leaning === "leans_confirmed" ? "confirm" : "settle";
+      return {
+        outcome: "inconclusive",
+        leaning,
+        brandInconsistent: false,
+        decidingPageId: null,
+        decidingTier: null,
+        explanation:
+          `${cap(plural(higherTypes))} cover this topic but don't settle it; the ${plural(lowerTypes, atTier.length)} alone can't ${verb} it. ` +
+          atTier.map((s) => `${shortUrl(s.url)} ${verdictWord(s.verdict)}`).join("; ") +
+          ". Mark this claim to settle it.",
+      };
+    }
     const verdicts = new Set(atTier.map((s) => s.verdict));
 
     if (verdicts.size === 1 && (verdicts.has("supports") || verdicts.has("contradicts"))) {
@@ -143,6 +171,15 @@ export function decideOutcome(sources: SourceInput[]): OutcomeResult {
           : "No page says this is true or false.",
   };
 }
+
+/** ["pricing"] → "pricing pages"; ["blog"] with one page → "blog page"; two types → "pricing and docs pages". */
+function plural(types: string[], count = 2): string {
+  const t = types.length ? types : ["brand"];
+  const joined = t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t[t.length - 1]}` : t[0];
+  return `${joined} ${count === 1 ? "page" : "pages"}`;
+}
+
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 function newest(sources: SourceInput[]): SourceInput {
   return [...sources].sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))[0];

@@ -12,7 +12,7 @@
  * demo. Rows marked `verified: false` were not checked against a pricing page.
  */
 
-export const PRICE_TABLE_VERSION = "2026-11-26";
+export const PRICE_TABLE_VERSION = "2026-11-27";
 
 export type Price = {
   inputPerM: number;
@@ -30,6 +30,15 @@ export const PRICES: Record<string, Price> = {
   "anthropic:claude-sonnet-5-5": { inputPerM: 2, outputPerM: 10, webSearchPer1k: 10, verified: true },
   "anthropic:claude-opus-5-5": { inputPerM: 4, outputPerM: 20, webSearchPer1k: 10, verified: true },
   "anthropic:claude-haiku-5-5": { inputPerM: 0.1, outputPerM: 0.5, webSearchPer1k: 10, verified: true },
+  // Google paid-tier list prices (checked 2026-11-27). Free-tier keys pay nothing, but the app
+  // can't tell which tier a key is on, so it shows what the call would cost on a paid key.
+  // Grounding with Google Search: $14 per 1,000 after 5,000 free a month (the allowance is ignored here).
+  // gemini-3.8-flash doubles on 2027-01-01 and gemini-4-carbon doubles on 2026-12-01: bump this table then.
+  "google:gemini-3.8-flash": { inputPerM: 0.75, outputPerM: 3.75, webSearchPer1k: 14, verified: true },
+  "google:gemini-3.5-flash-lite": { inputPerM: 0.3, outputPerM: 2.5, webSearchPer1k: 14, verified: true },
+  "google:gemini-3.1-flash-lite": { inputPerM: 0.25, outputPerM: 1.5, webSearchPer1k: 14, verified: true },
+  "google:gemini-4-argon": { inputPerM: 2, outputPerM: 10, webSearchPer1k: 14, verified: true },
+  "google:gemini-4-carbon": { inputPerM: 2, outputPerM: 10, webSearchPer1k: 14, verified: true },
 };
 
 /** Extra prices from the PRICES_JSON env var: {"provider:model": {inputPerM, outputPerM, ...}}. */

@@ -11,7 +11,7 @@ import { loadProject } from "@/lib/project";
 async function Sources({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const p = await loadProject(params);
   const sp = await searchParams;
-  if (sp.tab === "flags") redirect(`/projects/${p.id}/fixes`);
+  if (sp.tab === "flags") redirect(`/projects/${p.id}/needs-update`);
   return <Pages projectId={p.id} site={p.websiteUrl} />;
 }
 

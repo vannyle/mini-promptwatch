@@ -1,15 +1,21 @@
 import { desc, eq } from "drizzle-orm";
-import { ChevronRight, CircleAlert, CircleCheck, KeyRound, Play, TrendingDown, TriangleAlert, Wrench } from "lucide-react";
+import { ChevronRight, CircleAlert, CircleCheck, KeyRound, TrendingDown, TriangleAlert, Wrench } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { db, schema } from "@/db/client";
 import { runStep } from "@/app/actions";
 import { SubmitButton } from "@/components/client";
-import { FixesList } from "@/components/fixes-list";
+import { ProviderNotice } from "@/components/provider-notice";
+import { RunMenu } from "@/components/run-menu";
+import { NeedsUpdateList } from "@/components/needs-update-list";
+import { groupByPage, pagesAndFacts } from "@/lib/needs-update-groups";
 import { A, ago, Delta, Empty, Kpi, KpiStrip, label, Meter, Mono, OutcomeBar, PageHeader, pct, Section, Sparkline, usd } from "@/components/ui";
+import { buttonClass } from "@/components/button-class";
 import { sumCosts } from "@/lib/cost";
 import { loadProject } from "@/lib/project";
-import { claimsWithOutcomes, costByPurpose, mentionRateByBatch, needsUpdateList, projectScore, shareOfVoice, visibilityByModel } from "@/lib/queries";
+import { leaderboard } from "@/lib/market";
+import { loadMarket } from "@/lib/market-data";
+import { claimsWithOutcomes, costByPurpose, mentionRateByBatch, modelKey, needsUpdateList, projectScore, visibilityByModel } from "@/lib/queries";
 import { enabledModels } from "@/pipeline/run-prompts";
 
 type Attention = { tone: "bad" | "warn" | "info"; icon: typeof CircleAlert; text: string; href?: string };
@@ -29,20 +35,22 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
     .where(eq(schema.runBatches.projectId, p.id))
     .orderBy(desc(schema.runBatches.startedAt))
     .limit(1);
-  const [vis, sc, claims, flags, costAll, costBatch, sov, trend] = await Promise.all([
+  const [vis, sc, claims, flagRows, costAll, costBatch, trend] = await Promise.all([
     visibilityByModel(p.id, batch?.id),
     projectScore(p.id),
     claimsWithOutcomes(p.id),
     needsUpdateList(p.id),
     costByPurpose(p.id),
     batch ? costByPurpose(p.id, batch.startedAt) : Promise.resolve([]),
-    shareOfVoice(p.id, batch?.id ?? null),
     mentionRateByBatch(p.id),
   ]);
+  // Needs update counts pages; facts are counted separately.
+  const flags = groupByPage(flagRows);
+  const wrongFacts = flags.reduce((n, f) => n + f.facts, 0);
   const models = enabledModels();
   const total = (rows: typeof costAll) => sumCosts(rows.map((r) => r.cost).concat(rows.flatMap((r) => Array(r.unpriced).fill(null))));
   const batchCost = total(costBatch);
-  const run = runStep.bind(null, p.id, "full");
+  const promptCount = (await db().select({ id: schema.prompts.id }).from(schema.prompts).where(eq(schema.prompts.projectId, p.id))).length;
   const base = `/projects/${p.id}`;
 
   // Visible?
@@ -50,9 +58,11 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const okAnswers = modelRows.reduce((s, [, v]) => s + v.ok, 0);
   const brandAnswers = modelRows.reduce((s, [, v]) => s + Math.round((v.visibility ?? 0) * v.ok), 0);
   const mentionRate = okAnswers ? brandAnswers / okAnswers : null;
-  const sovTotal = sov.reduce((s, x) => s + x.answers, 0);
-  const brandIdx = sov.findIndex((x) => x.isBrand);
-  const brandSov = brandIdx >= 0 && sovTotal ? sov[brandIdx].answers / sovTotal : null;
+  // Market position: same definitions as the Market page (latest answer per prompt × current model).
+  const market = await loadMarket(p, models.map((m) => modelKey(m.provider, m.model)));
+  const marketRows = market.now.length && market.competitors.length ? leaderboard(market.now, market.brand, market.competitors) : [];
+  const me = marketRows.find((r) => r.isBrand);
+  const topRival = marketRows.find((r) => !r.isBrand && r.answers > 0);
   const prevRate = trend.length >= 2 ? trend[trend.length - 2].rate : null;
   const lastRate = trend.length >= 1 ? trend[trend.length - 1].rate : null;
 
@@ -76,8 +86,8 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
     attention.push({
       tone: "bad",
       icon: Wrench,
-      text: `${flags.length} brand page${flags.length === 1 ? " states" : "s state"} something your authoritative page contradicts`,
-      href: `${base}/fixes`,
+      text: `${pagesAndFacts(flags)}: brand pages that state something your authoritative page contradicts`,
+      href: `${base}/needs-update`,
     });
   if (conflicting)
     attention.push({
@@ -123,20 +133,14 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
             <span>{models.length ? `${models.length} answer model${models.length === 1 ? "" : "s"}` : "no answer model configured"}</span>
           </span>
         }
-        actions={
-          <form action={run}>
-            <SubmitButton pendingText="Starting…" title={models.length ? `Answers every prompt on ${models.map((m) => m.model).join(", ")}` : undefined}>
-              <Play aria-hidden className="size-3.5" /> Run all
-            </SubmitButton>
-          </form>
-        }
+        actions={<RunMenu projectId={p.id} prompts={promptCount} />}
       />
 
-      {models.length > 0 && !batch && (
-        <Empty title="No answers yet" icon={Play}>
-          Press Run all to ask every prompt on each model, then extract claims, fetch the brand&apos;s pages and check them.
-        </Empty>
-      )}
+      <ProviderNotice />
+
+      {!batch && <GettingStarted projectId={p.id} competitors={p.competitors.length} prompts={promptCount} models={models.length} />}
+      {batch && (
+      <>
 
       <Section title="Needs attention" description="The few things worth acting on now, worst first.">
         {attention.length === 0 ? (
@@ -189,8 +193,9 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         />
         <Kpi
           title="Share of voice"
-          value={pct(brandSov)}
-          sub={sov.length ? (brandSov === null ? "brand not mentioned" : `#${brandIdx + 1} of ${sov.length} brands`) : "no mentions yet"}
+          value={pct(me?.shareOfVoice)}
+          sub={me ? `#${me.rank} of ${marketRows.length} tracked brands` : "no competitors or answers yet"}
+          href={`${base}/market`}
         />
         <Kpi
           title="Accuracy"
@@ -199,10 +204,10 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
           href={`${base}/claims`}
         />
         <Kpi
-          title="Pages to fix"
+          title="Needs update"
           value={<span className={flags.length ? "text-bad-fg" : ""}>{flags.length}</span>}
-          sub={flags.length ? "contradict your authoritative page" : "no brand page flagged"}
-          href={`${base}/fixes`}
+          sub={flags.length ? `${wrongFacts} wrong fact${wrongFacts === 1 ? "" : "s"} on your site` : "no brand page flagged"}
+          href={`${base}/needs-update`}
         />
       </KpiStrip>
 
@@ -239,23 +244,38 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
                 </tbody>
               </table>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-3 rounded-[10px] border border-line p-4">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-xs font-medium text-muted">Share of voice</h3>
-                <span className="text-xs text-muted">answers mentioning each brand</span>
+                <h3 className="text-[13px] font-semibold">Market position</h3>
+                <Link href={`${base}/market`} className="text-xs text-accent-fg hover:underline">
+                  Open Market →
+                </Link>
               </div>
-              {sov.length === 0 ? (
-                <Empty>No brand or competitor mentions yet.</Empty>
+              {!me ? (
+                <p className="text-[13px] text-muted">Add competitors in Settings and run the prompts to see where {p.name} stands.</p>
               ) : (
-                <ul className="space-y-2.5 text-[13px]">
-                  {sov.map((s) => (
-                    <li key={s.entity} className="grid grid-cols-[7rem_1fr_2.5rem] items-center gap-3">
-                      <span className={`truncate ${s.isBrand ? "font-medium" : "text-muted"}`}>{s.entity}</span>
-                      <Meter value={sovTotal ? s.answers / sovTotal : 0} label={`${s.entity} share of voice`} highlight={s.isBrand} />
-                      <span className="text-right tabular-nums text-muted">{s.answers}</span>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <p className="text-[13px]">
+                    <span className="font-semibold">
+                      #{me.rank} of {marketRows.length}
+                    </span>{" "}
+                    <span className="text-muted">
+                      · {pct(me.shareOfVoice)} share of voice · avg position {me.avgPosition === null ? "–" : me.avgPosition.toFixed(1)}
+                      {topRival ? ` · top competitor ${topRival.name}` : ""}
+                    </span>
+                  </p>
+                  <ul className="space-y-2 text-[13px]">
+                    {marketRows.slice(0, 5).map((r) => (
+                      <li key={r.name} className="grid grid-cols-[1.25rem_7rem_1fr_2.75rem] items-center gap-2">
+                        <span className="text-right text-xs tabular-nums text-subtle">{r.rank}</span>
+                        <span className={`truncate ${r.isBrand ? "font-medium" : "text-muted"}`}>{r.name}</span>
+                        <Meter value={r.shareOfVoice ?? 0} label={`${r.name} share of voice`} highlight={r.isBrand} />
+                        <span className="text-right tabular-nums text-muted">{pct(r.shareOfVoice)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-xs text-muted">Share of voice: answers naming each brand ÷ all tracked-brand mentions.</p>
+                </>
               )}
             </div>
           </div>
@@ -315,10 +335,10 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
 
       <Section
         divider
-        title="What should we fix?"
+        title="Needs update"
         actions={
           flags.length > 3 ? (
-            <A href={`${base}/fixes`} className="text-accent-fg">
+            <A href={`${base}/needs-update`} className="text-accent-fg">
               All {flags.length} pages →
             </A>
           ) : undefined
@@ -329,7 +349,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
             No brand page contradicts an authoritative page.{claims.length ? "" : " This fills in once claims have been checked."}
           </Empty>
         ) : (
-          <FixesList projectId={p.id} flags={flags} limit={3} />
+          <NeedsUpdateList projectId={p.id} pages={flags} limit={3} />
         )}
       </Section>
 
@@ -405,6 +425,8 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
           </Section>
         </div>
       </details>
+      </>
+      )}
     </div>
   );
 }
@@ -414,6 +436,53 @@ export default function Page({ params }: PageProps<"/projects/[id]">) {
     <Suspense fallback={<PageSkeleton />}>
       <Overview params={params} />
     </Suspense>
+  );
+}
+
+/** Before the first run: the four steps, with the one action that moves things forward. */
+function GettingStarted({ projectId, competitors, prompts, models }: { projectId: string; competitors: number; prompts: number; models: number }) {
+  const base = `/projects/${projectId}`;
+  const steps = [
+    { title: "Create the project", done: true, text: competitors ? `${competitors} competitor${competitors === 1 ? "" : "s"} tracked.` : "Add competitors in Settings to see your market position." },
+    {
+      title: "Add prompts",
+      done: prompts > 0,
+      text: prompts ? `${prompts} prompt${prompts === 1 ? "" : "s"} ready. 8–15 give a stable picture.` : "Pick from suggested prompts or write your own.",
+      action: (
+        <Link href={`${base}/prompts${prompts ? "" : "?suggest=1"}`} className={buttonClass(prompts ? "secondary" : "primary", "sm")}>
+          {prompts ? "Edit prompts" : "Suggest prompts"}
+        </Link>
+      ),
+    },
+    {
+      title: "Run",
+      done: false,
+      text: models ? "Ask every prompt on every model, then check the claims against your site. Use the Run button above." : "Add an API key first (see the notice above).",
+    },
+    { title: "Review claims", done: false, text: "Confirm or correct what the models say; fix pages that state something wrong." },
+  ];
+  const next = steps.findIndex((x) => !x.done);
+  return (
+    <Section title="Get started" description="Four steps to the first results.">
+      <ol className="divide-y divide-line overflow-hidden rounded-[10px] border border-line">
+        {steps.map((st, i) => (
+          <li key={st.title} className={`flex items-start gap-3 px-4 py-3 ${i === next ? "bg-panel" : ""}`}>
+            <span
+              className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${
+                st.done ? "bg-ok-bg text-ok-fg" : i === next ? "bg-foreground text-surface" : "bg-hover text-muted"
+              }`}
+            >
+              {st.done ? <CircleCheck aria-hidden className="size-3.5" /> : i + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className={`text-[13px] font-medium ${!st.done && i !== next ? "text-muted" : ""}`}>{st.title}</div>
+              <p className="text-xs text-muted">{st.text}</p>
+            </div>
+            {i === next && st.action}
+          </li>
+        ))}
+      </ol>
+    </Section>
   );
 }
 

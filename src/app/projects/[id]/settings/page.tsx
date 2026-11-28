@@ -1,22 +1,34 @@
 import { Suspense } from "react";
 import { deleteProject, updateProject } from "@/app/actions";
-import { AliasEditor, SubmitButton } from "@/components/client";
+import { AliasEditor, CompetitorEditor, SubmitButton } from "@/components/client";
+import { SuggestChanges } from "@/components/project-form";
+import { settingsVersion } from "@/lib/project-autofill";
 import { Field, FormCard, PageHeader, Section } from "@/components/ui";
+import { env, parseModelRef, providerConfigured } from "@/env";
+import { modelName } from "@/lib/run-errors";
 import { loadProject } from "@/lib/project";
 
 const card = "space-y-5 rounded-[10px] border border-line p-5";
 
 async function Settings({ params }: { params: Promise<{ id: string }> }) {
   const p = await loadProject(params);
-  const competitors = p.competitors
-    .map((c) => [c.name, c.domain ?? "", c.aliases.map((a) => a.text).join(", ")].join(" | ").replace(/( \| )+$/, ""))
-    .join("\n");
   return (
     <div className="space-y-8">
       <PageHeader
         site={p.websiteUrl} title="Settings" description="What counts as a mention of the brand, which pages are its own, and where evidence comes from." />
 
-      <form action={updateProject.bind(null, p.id)} className="space-y-8">
+      <SuggestChanges
+        projectId={p.id}
+        website={p.websiteUrl}
+        current={{ name: p.name, category: p.category, aliases: p.aliases.map((x) => x.text), competitors: p.competitors.map((c) => ({ name: c.name, domain: c.domain ?? null })) }}
+        canAutofill={providerConfigured(parseModelRef(env().EXTRACT_MODEL).provider)}
+        modelName={modelName(env().EXTRACT_MODEL)}
+      />
+
+      {/* Keyed by the saved values: the editors keep their own state, so when the data changes
+          elsewhere (Suggest with AI → Apply) the form remounts and shows what is saved. Without
+          it the old rows stay on screen and Save would write them back over the applied changes. */}
+      <form key={settingsVersion(p)} action={updateProject.bind(null, p.id)} className="space-y-8">
         <Section divider aside title="Brand" description="The name and website of the brand this project tracks.">
           <div className={card}>
             <div className="grid gap-5 sm:grid-cols-2">
@@ -38,8 +50,14 @@ async function Settings({ params }: { params: Promise<{ id: string }> }) {
             <Field label="Aliases" help="Other names the models might use for the brand.">
               <AliasEditor name="aliases" initial={p.aliases} />
             </Field>
-            <Field label="Competitors" htmlFor="competitors" help="One per line: Name | domain | other names. Used for share of voice.">
-              <textarea id="competitors" name="competitors" rows={5} defaultValue={competitors} className="input font-mono text-[13px]" />
+            <Field label="Competitors" help="They make the Market page and share of voice.">
+              <CompetitorEditor
+                name="competitors"
+                initial={p.competitors.map((c) => ({ name: c.name, domain: c.domain ?? "", aliases: c.aliases.map((x) => x.text).join(", ") }))}
+              />
+            </Field>
+            <Field label="Category" htmlFor="category" help="The market in a few words; used for suggested discovery prompts.">
+              <input id="category" name="category" defaultValue={p.category ?? ""} className="input" />
             </Field>
           </div>
         </Section>

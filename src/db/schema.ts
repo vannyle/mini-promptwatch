@@ -56,6 +56,8 @@ export const pageTypeEnum = pgEnum("page_type", [
   "other",
 ]);
 export const stanceEnum = pgEnum("stance", ["supports", "contradicts", "related"]);
+/** What a prompt measures: discovery prompts never name the brand; the others give the fact check claims. */
+export const promptGroupEnum = pgEnum("prompt_group", ["discovery", "comparison", "alternatives", "pricing", "features"]);
 export const hintEnum = pgEnum("hint", ["toward_true", "toward_false", "none"]);
 export const asOfEnum = pgEnum("as_of", ["current", "past"]);
 export const matchMethodEnum = pgEnum("match_method", ["exact", "normalized", "repaired"]);
@@ -110,6 +112,8 @@ export const projects = pgTable("projects", {
   brandDomains: text("brand_domains").array().notNull().default(sql`'{}'::text[]`),
   aliases: jsonb("aliases").$type<Alias[]>().notNull().default([]),
   competitors: jsonb("competitors").$type<Competitor[]>().notNull().default([]),
+  /** The market in a few words ("transactional email API"), used to suggest discovery prompts. */
+  category: text("category"),
   /** URLs always fetched as evidence, in addition to sitemap picks. */
   seedUrls: text("seed_urls").array().notNull().default(sql`'{}'::text[]`),
   ...timestamps,
@@ -124,6 +128,7 @@ export const prompts = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
+    group: promptGroupEnum("group"),
     ...timestamps,
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

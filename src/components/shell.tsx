@@ -1,30 +1,46 @@
 import { desc } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { db, schema } from "@/db/client";
-import { JobStatus, MobileBar, Sidebar } from "@/components/client";
+import { MobileBar, MobileJobStatus, Sidebar } from "@/components/client";
+import { groupByPage } from "@/lib/needs-update-groups";
 import { needsUpdateList } from "@/lib/queries";
 
 /**
- * The app frame: a dimmed sidebar (project switcher, navigation, run status, settings) on
- * wide screens, a top bar on phones, and the page in a 1200px column.
+ * The app frame, rendered once in the root layout so it stays mounted while pages change
+ * (switching projects only swaps the content). A dimmed sidebar on wide screens, a top bar on
+ * phones, and the page in a 1200px column. The client parts read the current project from the URL.
  */
-export async function AppShell({ projectId, children }: { projectId?: string; children: ReactNode }) {
-  const [projects, fixes] = await Promise.all([
-    db()
-      .select({ id: schema.projects.id, name: schema.projects.name, websiteUrl: schema.projects.websiteUrl })
-      .from(schema.projects)
-      .orderBy(desc(schema.projects.createdAt)),
-    projectId ? needsUpdateList(projectId).then((f) => f.length) : Promise.resolve(undefined),
-  ]);
+export async function AppShell({ children }: { children: ReactNode }) {
+  const projects = await db()
+    .select({ id: schema.projects.id, name: schema.projects.name, websiteUrl: schema.projects.websiteUrl })
+    .from(schema.projects)
+    .orderBy(desc(schema.projects.createdAt));
+  const counts = await Promise.all(projects.map(async (p) => [p.id, groupByPage(await needsUpdateList(p.id)).length] as const));
+  const fixesByProject = Object.fromEntries(counts);
   return (
     <div className="flex min-h-dvh">
-      <Sidebar projects={projects} projectId={projectId} fixes={fixes} />
+      <Sidebar projects={projects} fixesByProject={fixesByProject} />
       <div className="min-w-0 flex-1">
-        <MobileBar projects={projects} projectId={projectId} fixes={fixes} />
+        <MobileBar projects={projects} fixesByProject={fixesByProject} />
         <main className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
-          {projectId && <JobStatus projectId={projectId} placement="mobile" />}
+          <MobileJobStatus projects={projects} />
           {children}
         </main>
+      </div>
+    </div>
+  );
+}
+
+/** Shown while the shell's own data loads on the very first request. */
+export function ShellFallback() {
+  return (
+    <div className="flex min-h-dvh">
+      <div className="hidden w-[232px] shrink-0 bg-sidebar md:block" />
+      <div className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
+        <div className="mx-auto max-w-[1200px] space-y-6">
+          <div className="skeleton h-7 w-48" />
+          <div className="skeleton h-32 w-full" />
+        </div>
       </div>
     </div>
   );

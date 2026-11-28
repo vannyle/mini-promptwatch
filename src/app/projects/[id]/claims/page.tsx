@@ -186,7 +186,7 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
           )}
           <p className="mt-4 text-xs text-muted">
             A claim is one fact as the models stated it; &quot;has no free plan&quot; is checked against the same proposition as &quot;has a free
-            plan&quot;, with the outcome inverted. Your mark replaces the evidence outcome in the score and on Fixes.
+            plan&quot;, with the outcome inverted. Your mark replaces the evidence outcome in the score and on Needs update.
           </p>
         </div>
 

@@ -124,6 +124,54 @@ describe("decideOutcome", () => {
   });
 });
 
+describe("decideOutcome: a higher tier that covers the topic but doesn't settle it", () => {
+  const related = (tier: number, pageType = "pricing") => src({ verdict: "nothing_relevant", tier, pageType, quotes: [q("related")] });
+  const table: Array<[string, SourceInput[], { outcome: string; leaning: string | null; decidingTier: number | null }]> = [
+    [
+      "related-only tier 1 + supporting tier 3 → leans confirmed",
+      [related(1), src({ verdict: "supports", tier: 3, pageType: "blog" })],
+      { outcome: "inconclusive", leaning: "leans_confirmed", decidingTier: null },
+    ],
+    [
+      "related-only tier 1 + contradicting tier 3 → leans conflicting",
+      [related(1), src({ verdict: "contradicts", tier: 3, pageType: "blog" })],
+      { outcome: "inconclusive", leaning: "leans_conflicting", decidingTier: null },
+    ],
+    [
+      "no tier-1 quotes + supporting tier 2 → still Confirmed",
+      [src({ verdict: "nothing_relevant", tier: 1, quotes: [] }), src({ verdict: "supports", tier: 2, pageType: "faq" })],
+      { outcome: "confirmed", leaning: null, decidingTier: 2 },
+    ],
+    [
+      "a past related quote on tier 1 doesn't block",
+      [src({ verdict: "nothing_relevant", tier: 1, quotes: [q("related", "past")] }), src({ verdict: "supports", tier: 2, pageType: "faq" })],
+      { outcome: "confirmed", leaning: null, decidingTier: 2 },
+    ],
+    [
+      "related tier 1 + a deciding tier-1 page → tier 1 decides as before",
+      [related(1), src({ verdict: "contradicts", tier: 1 }), src({ verdict: "supports", tier: 3, pageType: "blog" })],
+      { outcome: "conflicting", leaning: null, decidingTier: 1 },
+    ],
+    [
+      "related-only tier 1 + mixed tier 3 → inconclusive, no lean",
+      [related(1), src({ verdict: "supports", tier: 3, pageType: "blog" }), src({ verdict: "contradicts", tier: 3, pageType: "changelog" })],
+      { outcome: "inconclusive", leaning: null, decidingTier: null },
+    ],
+  ];
+  it.each(table)("%s", (_name, sources, expected) => expect(decideOutcome(sources)).toMatchObject(expected));
+
+  it("says why on the claim page", () => {
+    const r = decideOutcome([related(1), src({ verdict: "supports", tier: 3, pageType: "blog", url: "https://www.netlify.com/blog/introducing-netlify-free-plan" })]);
+    expect(r.explanation).toMatch(/^Pricing pages cover this topic but don't settle it; the blog page alone can't confirm it\./);
+  });
+
+  it("flags nothing on Needs update without a mark", () => {
+    const r = decideOutcome([related(1), src({ verdict: "contradicts", tier: 3, pageType: "blog" })]);
+    const t = propositionTruth({ outcome: r.outcome, brandInconsistent: r.brandInconsistent, marks: [] });
+    expect(t.truth).toBeNull();
+  });
+});
+
 describe("polarity inversion", () => {
   it("swaps confirmed and conflicting for denies", () => {
     expect(invertOutcome("confirmed", "denies")).toBe("conflicting");

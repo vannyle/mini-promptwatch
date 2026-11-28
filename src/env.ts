@@ -26,6 +26,28 @@ const schema = z.object({
   CRAWL_USER_AGENT: z.string().default("MiniPromptwatch/0.1 (fact-check demo; +https://github.com/)"),
   CRAWL_MAX_PAGES: z.coerce.number().int().positive().default(20),
   SCHEDULE_CRON: z.string().optional(),
+  /** Requests per minute per provider, e.g. "google=12" for a free-tier key. Empty = no pacing. */
+  PROVIDER_RPM: z
+    .string()
+    .default("")
+    .transform((s, ctx) => {
+      const out: Partial<Record<"openai" | "anthropic" | "google" | "perplexity", number>> = {};
+      for (const part of s.split(",").map((x) => x.trim()).filter(Boolean)) {
+        const m = /^(openai|anthropic|google|perplexity)=(\d+)$/.exec(part);
+        if (!m || Number(m[2]) <= 0) {
+          ctx.addIssue({ code: "custom", message: `expected provider=requests-per-minute, got "${part}"` });
+          continue;
+        }
+        out[m[1] as keyof typeof out] = Number(m[2]);
+      }
+      return out;
+    }),
+  /** Providers to call without web search, e.g. "google" on a free-tier key without Search grounding. */
+  WEB_SEARCH_OFF: z
+    .string()
+    .default("")
+    .transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean))
+    .pipe(z.array(z.enum(["openai", "anthropic", "google", "perplexity"]))),
 });
 
 export type Env = z.infer<typeof schema>;

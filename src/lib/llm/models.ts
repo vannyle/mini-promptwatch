@@ -41,6 +41,7 @@ export function resolveModel(provider: ProviderName, model: string): LanguageMod
 /** Provider-defined web search tool for each provider. Perplexity searches on its own. */
 export function webSearchTools(provider: ProviderName): ToolSet | undefined {
   const e = env();
+  if (e.WEB_SEARCH_OFF.includes(provider)) return undefined;
   switch (provider) {
     case "openai":
       return { web_search: createOpenAI({ apiKey: e.OPENAI_API_KEY }).tools.webSearch({}) };

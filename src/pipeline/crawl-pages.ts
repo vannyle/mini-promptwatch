@@ -9,7 +9,7 @@ import { fetchPage, fetchText } from "@/lib/crawl/fetch";
 import { htmlToText } from "@/lib/crawl/html-to-text";
 import { pageTypeFor, type PageType } from "@/lib/crawl/page-type";
 import { isAllowed, parseRobots, type Robots } from "@/lib/crawl/robots";
-import { canonicalUrl, selectClaimDriven, selectFixedSet } from "@/lib/crawl/select-pages";
+import { canonicalUrl, selectClaimDriven, selectFixedSet, supportOrigins } from "@/lib/crawl/select-pages";
 import { collectSitemapUrls, type SitemapEntry } from "@/lib/crawl/sitemap";
 import { chunkText } from "@/lib/text/chunks";
 import { noProgress, type Progress } from "./jobs";
@@ -42,7 +42,7 @@ export function clearRobotsCache() {
 }
 
 /** Upsert a page row; the first origin wins, except that "manual" is never overwritten. */
-async function ensurePage(projectId: string, url: string, origin: Origin, isBrand: boolean, sitemapLastmod: Date | null) {
+export async function ensurePage(projectId: string, url: string, origin: Origin, isBrand: boolean, sitemapLastmod: Date | null) {
   const [row] = await db()
     .insert(schema.pages)
     .values({ projectId, url, origin, isBrand, sitemapLastmod })
@@ -146,7 +146,8 @@ export async function fetchAndStore(pageId: string, opts: { force?: boolean } = 
 
 /**
  * Decide which pages to fetch and fetch them:
- * 1. robots.txt, then sitemaps (indexes followed up to a limit)
+ * 1. robots.txt, then sitemaps (indexes followed up to a limit), for the website and for
+ *    its docs., help. and support. hosts when they exist
  * 2. a fixed set of about CRAWL_MAX_PAGES brand pages scored by path keywords,
  *    plus the homepage, /pricing and the project's seed URLs
  * 3. up to 10 more brand pages whose paths match claim attributes
@@ -159,19 +160,10 @@ export async function crawlProject(
   const progress = opts.progress ?? noProgress;
   const [project] = await db().select().from(schema.projects).where(eq(schema.projects.id, projectId));
   if (!project) throw new Error("project not found");
-  const ua = env().CRAWL_USER_AGENT;
   const domains = project.brandDomains.length ? project.brandDomains : [new URL(project.websiteUrl).hostname];
 
   await progress.message("Reading robots.txt and sitemaps");
-  const robots = await robotsFor(project.websiteUrl, ua);
-  const roots = robots?.sitemaps.length ? robots.sitemaps : [new URL("/sitemap.xml", project.websiteUrl).toString()];
-  let sitemap: SitemapEntry[] = [];
-  try {
-    sitemap = await collectSitemapUrls(roots, (u) => fetchText(u, ua));
-  } catch (e) {
-    console.error("sitemap read failed", e);
-  }
-  sitemap = sitemap.filter((e) => isHostOf(e.url, domains));
+  const sitemap = await brandSitemap(project);
   const lastmod = new Map(sitemap.map((e) => [canonicalUrl(e.url), e.lastmod]));
 
   const fixed = selectFixedSet(project.websiteUrl, sitemap, env().CRAWL_MAX_PAGES, project.seedUrls);
@@ -220,6 +212,35 @@ export async function crawlProject(
   );
   const ok = (byStatus.ok ?? 0) + (byStatus.fresh ?? 0) + (byStatus.not_modified ?? 0);
   return { total: ids.length, ok, failed: ids.length - ok, byStatus };
+}
+
+/**
+ * The brand's sitemap URLs: the website's sitemaps plus those of its docs., help. and support.
+ * hosts (docs and help often live on their own host, e.g. docs.netlify.com). Only brand hosts
+ * are kept; URLs a host's robots.txt disallows are dropped.
+ */
+export async function brandSitemap(project: { websiteUrl: string; brandDomains: string[] }): Promise<SitemapEntry[]> {
+  const ua = env().CRAWL_USER_AGENT;
+  const domains = project.brandDomains.length ? project.brandDomains : [new URL(project.websiteUrl).hostname];
+  const robots = await robotsFor(project.websiteUrl, ua);
+  const roots = robots?.sitemaps.length ? robots.sitemaps : [new URL("/sitemap.xml", project.websiteUrl).toString()];
+  let sitemap: SitemapEntry[] = [];
+  try {
+    sitemap = await collectSitemapUrls(roots, (u) => fetchText(u, ua));
+  } catch (e) {
+    console.error("sitemap read failed", e);
+  }
+  for (const origin of supportOrigins(project.websiteUrl, domains)) {
+    const r = await robotsFor(`${origin}/`, ua);
+    const smRoots = r?.sitemaps.length ? r.sitemaps : [`${origin}/sitemap.xml`];
+    try {
+      const extra = await collectSitemapUrls(smRoots, (u) => fetchText(u, ua), { maxSitemaps: 4, maxUrls: 2000 });
+      sitemap.push(...extra.filter((e) => !r || isAllowed(r, e.url)));
+    } catch {
+      /* no sitemap on this host */
+    }
+  }
+  return sitemap.filter((e) => isHostOf(e.url, domains));
 }
 
 /** Add one page by hand (Sources tab) and fetch it. */

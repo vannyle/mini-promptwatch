@@ -4,6 +4,7 @@ import { db, schema } from "@/db/client";
 import { parseModelRef, type ProviderName } from "@/env";
 import { costUsd } from "@/lib/cost";
 import { resolveModel } from "./models";
+import { retryDelayMs, throttle } from "./throttle";
 
 /**
  * Every structured model call goes through here. It:
@@ -94,6 +95,7 @@ export async function callStructured<S extends z.ZodType>(opts: {
   let lastError: unknown;
   let totalCost: number | null = 0;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    await throttle(provider as ProviderName);
     const started = Date.now();
     try {
       const res = await generateText({
@@ -141,7 +143,7 @@ export async function callStructured<S extends z.ZodType>(opts: {
         latencyMs: Date.now() - started,
       });
       if (!isRetryable(e) || attempt === maxAttempts) break;
-      await new Promise((r) => setTimeout(r, 500 * 2 ** (attempt - 1)));
+      await new Promise((r) => setTimeout(r, retryDelayMs(provider as ProviderName, attempt, statusOf(e))));
     }
   }
   throw new LlmCallError(String((lastError as Error)?.message ?? lastError), maxAttempts);

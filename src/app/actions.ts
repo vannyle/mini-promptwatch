@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, schema } from "@/db/client";
@@ -13,6 +13,10 @@ import { setMark } from "@/lib/queries";
 import { addManualPage } from "@/pipeline/crawl-pages";
 import { redetectProjectMentions } from "@/pipeline/detect-mentions";
 import { startStep, type StepName } from "@/pipeline/orchestrate";
+import { researchPrompts } from "@/pipeline/suggest-prompts";
+import { autofillFromWebsite } from "@/pipeline/autofill-project";
+import type { Change } from "@/lib/project-autofill";
+import { PROMPT_GROUPS, type PromptGroup } from "@/lib/prompt-suggestions";
 
 /**
  * Server actions. This demo has no accounts, so there is nothing to authorize; every
@@ -58,6 +62,7 @@ const projectForm = z.object({
   aliases: z.string().default("[]"),
   competitors: z.string().default(""),
   seedUrls: z.string().default(""),
+  category: z.string().trim().max(80).default(""),
 });
 
 async function readProjectForm(fd: FormData) {
@@ -72,13 +77,16 @@ async function readProjectForm(fd: FormData) {
     aliases,
     competitors: await parseCompetitors(f.competitors),
     seedUrls: lines(f.seedUrls).filter((u) => z.string().url().safeParse(u).success),
+    category: f.category || null,
   };
 }
 
 export async function createProject(fd: FormData) {
   const values = await readProjectForm(fd);
   const [p] = await db().insert(schema.projects).values(values).returning();
-  redirect(`/projects/${p.id}/prompts`);
+  // The sidebar lives in the root layout; make it pick up the new project.
+  revalidatePath("/", "layout");
+  redirect(`/projects/${p.id}/prompts?suggest=1`);
 }
 
 export async function updateProject(projectId: string, fd: FormData) {
@@ -93,6 +101,7 @@ export async function updateProject(projectId: string, fd: FormData) {
 export async function deleteProject(projectId: string) {
   id.parse(projectId);
   await db().delete(schema.projects).where(eq(schema.projects.id, projectId));
+  revalidatePath("/", "layout");
   redirect("/");
 }
 
@@ -107,6 +116,39 @@ export async function addPrompt(projectId: string, fd: FormData) {
     .map((t) => promptText.parse(t));
   if (texts.length) await db().insert(schema.prompts).values(texts.map((text) => ({ projectId, text })));
   refresh();
+}
+
+const suggestionInput = z
+  .array(z.object({ text: promptText, group: z.enum(PROMPT_GROUPS).nullable() }))
+  .min(1)
+  .max(50);
+
+/** Adds the ticked suggestions, with their group. Skips texts the project already has. */
+export async function addSuggestedPrompts(projectId: string, items: Array<{ text: string; group: PromptGroup | null }>, category?: string) {
+  id.parse(projectId);
+  const list = suggestionInput.parse(items);
+  const existing = await db().select({ text: schema.prompts.text }).from(schema.prompts).where(eq(schema.prompts.projectId, projectId));
+  const have = new Set(existing.map((e) => e.text.trim().toLowerCase()));
+  const fresh = list.filter((x) => !have.has(x.text.trim().toLowerCase()));
+  if (fresh.length) await db().insert(schema.prompts).values(fresh.map((x) => ({ projectId, text: x.text, group: x.group })));
+  const cat = z.string().trim().max(80).optional().parse(category);
+  if (cat) await db().update(schema.projects).set({ category: cat }).where(eq(schema.projects.id, projectId));
+  refresh();
+  return { added: fresh.length };
+}
+
+/** One model call that reads the homepage and pricing page and proposes prompts. */
+export async function researchPromptSuggestions(projectId: string) {
+  id.parse(projectId);
+  const [p] = await db().select().from(schema.projects).where(eq(schema.projects.id, projectId));
+  if (!p) return { ok: false as const, error: "Project not found." };
+  const existing = await db().select({ text: schema.prompts.text }).from(schema.prompts).where(eq(schema.prompts.projectId, projectId));
+  try {
+    const r = await researchPrompts(p, existing.map((e) => e.text));
+    return { ok: true as const, ...r };
+  } catch (e) {
+    return { ok: false as const, error: String((e as Error)?.message ?? e).slice(0, 300) };
+  }
 }
 
 export async function updatePrompt(promptId: string, fd: FormData) {
@@ -128,11 +170,12 @@ const steps = ["full", "run", "extract", "group", "crawl", "judge", "judge_all"]
 export async function runStep(projectId: string, step: StepName, fd?: FormData) {
   id.parse(projectId);
   z.enum(steps).parse(step);
-  const promptId = fd?.get("promptId");
+  // Several promptId fields run several prompts (the Answers page's "Retry failed").
+  const promptIds = (fd?.getAll("promptId") ?? []).map((v) => id.parse(v));
   const model = fd?.get("model");
   const propositionId = fd?.get("propositionId");
   await startStep(projectId, step, {
-    promptIds: promptId ? [id.parse(promptId)] : undefined,
+    promptIds: promptIds.length ? promptIds : undefined,
     models: model ? [parseModelRef(z.string().regex(/^(openai|anthropic|google|perplexity):[\w.\-]+$/).parse(model))] : undefined,
     propositionIds: propositionId ? [id.parse(propositionId)] : undefined,
     force: fd?.get("force") === "1",
@@ -170,5 +213,49 @@ export async function removePage(projectId: string, pageId: string) {
   id.parse(projectId);
   id.parse(pageId);
   await db().delete(schema.pages).where(and(eq(schema.pages.id, pageId), eq(schema.pages.projectId, projectId)));
+  refresh();
+}
+
+/** "Fill with AI": reads the website and proposes the project fields. Nothing is saved. */
+export async function autofillProject(websiteUrl: string, projectId?: string) {
+  const url = z.string().trim().url().safeParse(websiteUrl);
+  if (!url.success) return { ok: false as const, error: "Enter the website's full address first, e.g. https://example.com" };
+  try {
+    // In Settings, the project's competitors are passed on so the model suggests others and
+    // the clean-up skips any that share a domain with one already listed.
+    let existing: Array<{ name: string; domain?: string | null }> = [];
+    if (projectId) {
+      const [p] = await db().select({ competitors: schema.projects.competitors }).from(schema.projects).where(eq(schema.projects.id, id.parse(projectId)));
+      existing = p?.competitors.map((c) => ({ name: c.name, domain: c.domain ?? null })) ?? [];
+    }
+    return { ok: true as const, ...(await autofillFromWebsite(url.data, existing)) };
+  } catch (e) {
+    return { ok: false as const, error: String((e as Error)?.message ?? e).slice(0, 300) };
+  }
+}
+
+/** Settings: applies the ticked AI suggestions. Only adds, unless a replacement was ticked. */
+export async function applyProjectChanges(projectId: string, changes: Change[]) {
+  id.parse(projectId);
+  const [p] = await db().select().from(schema.projects).where(eq(schema.projects.id, projectId));
+  if (!p) return;
+  const competitors = [...p.competitors];
+  const aliases = [...p.aliases];
+  let { name, category } = p;
+  for (const c of changes) {
+    if (c.kind === "competitor" && !competitors.some((x) => x.name.toLowerCase() === c.competitor.name.toLowerCase()))
+      competitors.push({
+        name: z.string().trim().min(1).max(80).parse(c.competitor.name),
+        ...(c.competitor.domain ? { domain: z.string().trim().max(100).parse(c.competitor.domain) } : {}),
+        aliases: c.competitor.aliases.slice(0, 4).map((a) => ({ text: a, caseSensitive: false })),
+      });
+    if (c.kind === "alias" && !aliases.some((x) => x.text.toLowerCase() === c.alias.text.toLowerCase()))
+      aliases.push(aliasSchema.parse([c.alias])[0]);
+    if (c.kind === "category") category = z.string().trim().min(1).max(80).parse(c.value);
+    if (c.kind === "name") name = z.string().trim().min(1).max(100).parse(c.value);
+  }
+  await db().update(schema.projects).set({ name, category, competitors, aliases, updatedAt: new Date() }).where(eq(schema.projects.id, projectId));
+  await redetectProjectMentions(projectId);
+  revalidatePath("/", "layout");
   refresh();
 }
