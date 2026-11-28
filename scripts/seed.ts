@@ -1,11 +1,21 @@
 import "./_env";
-import { eq } from "drizzle-orm";
+import { existsSync, readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { eq, sql } from "drizzle-orm";
+import postgres from "postgres";
 import { db, schema } from "@/db/client";
+import { importSnapshot, type Snapshot } from "@/db/snapshot";
+import { env } from "@/env";
 
 /**
- * Seed the demo projects (Neon and RevenueCat) with prompts. Safe to run again: a
- * project that already exists (by name) is left alone.
+ * Seed the demo data. On an empty database this loads demo/snapshot.json.gz: the demo
+ * projects with their answers, claims, checked sources and costs, so a fresh clone shows a
+ * finished run without any API keys. Without the snapshot (or with --prompts-only) it
+ * creates the Neon and RevenueCat projects with prompts only. Safe to run again: a database
+ * that already has projects is left alone.
  */
+
+const SNAPSHOT = "demo/snapshot.json.gz";
 
 type Seed = typeof schema.projects.$inferInsert & { prompts: string[] };
 
@@ -65,6 +75,24 @@ const SEEDS: Seed[] = [
     ],
   },
 ];
+
+const [{ n }] = await db().select({ n: sql<number>`count(*)::int` }).from(schema.projects);
+if (n > 0 && existsSync(SNAPSHOT) && !process.argv.includes("--prompts-only")) {
+  console.log(`The database already has ${n} project${n === 1 ? "" : "s"}; demo data not loaded. Start from an empty database to load it.`);
+  process.exit(0);
+}
+if (n === 0 && existsSync(SNAPSHOT) && !process.argv.includes("--prompts-only")) {
+  const snap = JSON.parse(gunzipSync(readFileSync(SNAPSHOT)).toString("utf8")) as Snapshot;
+  const client = postgres(env().DATABASE_URL, { max: 1, onnotice: () => {} });
+  try {
+    const counts = await importSnapshot(client, snap);
+    const names = snap.tables.projects.map((p) => p.name).join(", ");
+    console.log(`Demo data loaded: ${names} (${counts.runs} answers, ${counts.propositions} claims, ${counts.pages} pages)`);
+  } finally {
+    await client.end();
+  }
+  process.exit(0);
+}
 
 for (const { prompts, ...project } of SEEDS) {
   const [existing] = await db().select().from(schema.projects).where(eq(schema.projects.name, project.name));

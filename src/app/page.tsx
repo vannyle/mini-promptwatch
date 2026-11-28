@@ -59,7 +59,7 @@ export default async function Home() {
               </Link>
             }
           >
-            Create your first project, or run <code>npm run db:seed</code> to load the Neon and RevenueCat demos.
+            Create your first project, or run <code>npm run db:seed</code> on an empty database to load the demo projects with their results.
           </Empty>
         ) : (
           <ProjectDirectory projects={projects} />

@@ -13,11 +13,11 @@ The full design is in [`docs/PLAN.md`](docs/PLAN.md).
 ### Docker (reviewers)
 
 ```bash
-cp .env.example .env      # add at least one provider key
+cp .env.example .env      # keys are only needed for new runs
 docker compose up --build
 ```
 
-This starts Postgres 16 and the app on http://localhost:3000, runs the migrations and seeds the Neon and RevenueCat projects. Open a project and press **Run → Full check** (the menu shows an estimated cost first).
+This starts Postgres 16 and the app on http://localhost:3000, runs the migrations and loads the demo data from [`demo/snapshot.json.gz`](demo/snapshot.json.gz): the demo projects with their answers, claims, checked sources, Needs update list and costs, exactly as they were after real runs. Everything can be browsed without any API key. To run prompts again, add a key to `.env` and press **Run → Full check** (the menu shows an estimated cost first).
 
 If port 3000 is taken: `APP_PORT=3001 docker compose up --build`. The database isn't published on a host port, so a local Postgres on 5432 doesn't get in the way.
 
@@ -33,6 +33,8 @@ npm run dev
 
 `DATABASE_URL` can point at a local Postgres or at Neon. It needs the `pg_trgm` extension, which the first migration creates.
 
+`npm run db:seed` loads the demo data into an empty database and leaves a database that already has projects alone. To start over: drop and recreate the database (with Docker, `docker compose down -v`), then migrate and seed again. `npm run db:seed -- --prompts-only` creates just the Neon and RevenueCat projects with prompts and no results.
+
 ### Keys
 
 All keys are optional. A provider without a key is shown as "not configured" and is skipped, never faked. The **Models** page in the app lists which models are configured and, for Gemini, the current options: `gemini-4-carbon` (most capable, paid), `gemini-3.8-flash` (the default here) and `gemini-3.5-flash-lite` (cheapest, higher free-tier limits). A free-tier Gemini key has no Google Search grounding and small rate limits; set `WEB_SEARCH_OFF=google` and `PROVIDER_RPM=google=12` for it. The fact-check steps (extract, group, judge) use `EXTRACT_MODEL`, `GROUP_MODEL` and `JUDGE_MODEL`, Claude Sonnet 5.5 by default, so they need `ANTHROPIC_API_KEY` unless you point them at another provider. Check model IDs against each provider's documentation before a run.
@@ -47,6 +49,7 @@ All keys are optional. A provider without a key is shown as "not configured" and
 | `npm run e2e` | Browser smoke test against a running app (`BASE_URL`, default http://localhost:3000): create a project, add suggested prompts, open the claims, overview and Needs update pages. To also check Settings → Suggest with AI → Apply with a fixed answer (no model call, no key needed), set `E2E_FAKE_AUTOFILL=1` both when starting the app and when running `npm run e2e` |
 | `npm run pipeline -- Neon all` | Run the pipeline from the command line. Steps: `all`, `run`, `extract`, `group`, `crawl`, `judge`, `judge-all`, `recompute` (re-decide stored checks with the current rules, no model calls), `recheck-weak` (see below); add `--force` to re-extract or re-fetch |
 | `npm run pipeline -- Netlify recheck-weak` | Finds claims the evidence didn't settle (Inconclusive, or decided by a single page), prints how many and the estimated cost, and stops. With `--yes` it fetches up to 5 brand pages per claim whose URL or title matches the claim's key terms (40 per pass, docs hosts included) and re-checks those claims with them in front of the judge. `--inconclusive-only` skips the single-page ones; `--inconclusive-and-single-conflicting` keeps the single-page Conflicting ones too. |
+| `npm run demo:export` | Write the current database to `demo/snapshot.json.gz`, the demo data `npm run db:seed` loads. Keys live in `.env`, never in the database, so none are exported. |
 | `npm run verify-quotes` | Audit: every stored quote equals `page.text.slice(start, end)`. Exits 1 if not. |
 | `npm run eval -- tests/fixtures/gold/netlify.json` | Compare outcomes with a hand-labelled gold set (no model calls). `netlify.json` holds the 10 spot-checked Netlify claims; `neon.json` is an unlabelled template. |
 | `npm run typecheck`, `npm run lint` | Types and lint |
@@ -190,7 +193,8 @@ Note: the prompts were added and run in three goes (4 Pricing prompts, then 6 mo
 ## Project layout
 
 ```
-scripts/         seed, pipeline CLI, verify-quotes audit, eval
+scripts/         seed, demo export, pipeline CLI, verify-quotes audit, eval
+demo/            snapshot.json.gz: the demo data the seed loads
 src/app/         pages, server actions, job status route
 src/lib/         pure logic: text, crawl, verdict, authority, needs-update, score, cost, mentions,
                  market, claim-discovery, prompt suggestions

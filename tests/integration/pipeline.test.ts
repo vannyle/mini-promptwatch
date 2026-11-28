@@ -232,4 +232,27 @@ d("pipeline (fake model, local site)", () => {
     expect(sov.map((x) => x.entity)).toEqual(["Neon", "Supabase"]);
     expect((await mods.queries.needsUpdateList(projectId)).map((f) => new URL(f.pageUrl).pathname)).toEqual(["/faq"]);
   });
+
+  it("the demo snapshot round-trips the whole database", async () => {
+    const { exportSnapshot, importSnapshot } = await import("@/db/snapshot");
+    const postgres = (await import("postgres")).default;
+    const client = postgres(url!, { max: 1, onnotice: () => {} });
+    try {
+      const before = await exportSnapshot(client, "test");
+      expect(before.tables.runs.length).toBeGreaterThan(0);
+      expect(before.tables.page_chunks[0]).not.toHaveProperty("tsv");
+      await client.unsafe("truncate projects, llm_calls, site_icons cascade");
+      await importSnapshot(client, before);
+      const after = await exportSnapshot(client, "test");
+      expect(after.tables).toEqual(before.tables);
+      // The generated search vectors are rebuilt, so evidence search still works after a load.
+      const [{ n }] = await client<{ n: number }[]>`select count(*)::int as n from page_chunks where tsv is not null`;
+      expect(n).toBe(before.tables.page_chunks.length);
+    } finally {
+      await client.end();
+    }
+    // And the app reads it as before.
+    const sc = await mods.queries.visibilityByModel(projectId);
+    expect(sc.byModel["openai:gpt-test"]).toMatchObject({ visibility: 1, ok: 2, total: 2 });
+  });
 });
