@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { NewProjectForm } from "@/components/project-form";
 import { PageHeader } from "@/components/ui";
 import { env, parseModelRef, providerConfigured } from "@/env";
 import { modelName } from "@/lib/run-errors";
+
+export const metadata: Metadata = { title: "New project" };
 
 /** Focused creation form on its own narrow page. */
 async function NewProject() {

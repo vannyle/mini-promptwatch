@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { desc, eq, sql } from "drizzle-orm";
 import { Suspense } from "react";
 import { db, schema } from "@/db/client";
@@ -7,6 +8,8 @@ import { redirect } from "next/navigation";
 import { Globe, RefreshCw } from "lucide-react";
 import { A, Badge, day, Empty, PageHeader } from "@/components/ui";
 import { loadProject } from "@/lib/project";
+
+export const metadata: Metadata = { title: "Sources" };
 
 async function Sources({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const p = await loadProject(params);

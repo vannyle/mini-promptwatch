@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { deleteProject, updateProject } from "@/app/actions";
 import { AliasEditor, CompetitorEditor, SubmitButton } from "@/components/client";
@@ -7,6 +8,8 @@ import { Field, FormCard, PageHeader, Section } from "@/components/ui";
 import { env, parseModelRef, providerConfigured } from "@/env";
 import { modelName } from "@/lib/run-errors";
 import { loadProject } from "@/lib/project";
+
+export const metadata: Metadata = { title: "Settings" };
 
 const card = "space-y-5 rounded-[10px] border border-line p-5";
 

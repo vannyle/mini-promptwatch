@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { desc, eq } from "drizzle-orm";
 import { ChevronRight, CircleAlert, CircleCheck, KeyRound, TrendingDown, TriangleAlert, Wrench } from "lucide-react";
 import Link from "next/link";
@@ -14,11 +15,18 @@ import { A, ago, Delta, Empty, Kpi, KpiStrip, label, Meter, ModelLabel, Mono, Ou
 import { modelName } from "@/lib/run-errors";
 import { buttonClass } from "@/components/button-class";
 import { sumCosts } from "@/lib/cost";
-import { loadProject } from "@/lib/project";
+import { isUuid, loadProject } from "@/lib/project";
 import { leaderboard } from "@/lib/market";
 import { loadMarket } from "@/lib/market-data";
 import { claimsWithOutcomes, costByPurpose, mentionRateByBatch, modelKey, needsUpdateList, projectScore, shownModels, visibilityByModel } from "@/lib/queries";
 import { enabledModels } from "@/pipeline/run-prompts";
+
+/** The project layout's title template doesn't reach a page in its own segment, so the name is added here. */
+export async function generateMetadata({ params }: PageProps<"/projects/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const [p] = isUuid(id) ? await db().select({ name: schema.projects.name }).from(schema.projects).where(eq(schema.projects.id, id)) : [];
+  return { title: p ? `Overview · ${p.name}` : "Overview" };
+}
 
 type Attention = { tone: "bad" | "warn" | "info"; icon: typeof CircleAlert; text: string; href?: string };
 

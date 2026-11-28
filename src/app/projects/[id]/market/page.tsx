@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,6 +10,8 @@ import { SiteLogo } from "@/components/brand";
 import { modelKey, shownModels } from "@/lib/queries";
 import { modelName } from "@/lib/run-errors";
 import { enabledModels } from "@/pipeline/run-prompts";
+
+export const metadata: Metadata = { title: "Market" };
 
 /** Distinct series colours: the brand gets the accent, competitors a fixed muted palette (same in both themes). */
 const PALETTE = ["oklch(0.65 0.12 160)", "oklch(0.7 0.12 70)", "oklch(0.62 0.13 300)", "oklch(0.66 0.11 20)", "oklch(0.68 0.08 220)", "oklch(0.6 0.06 120)", "oklch(0.58 0.02 75)"];

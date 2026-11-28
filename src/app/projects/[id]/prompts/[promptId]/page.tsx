@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Columns2, FileText } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,6 +8,8 @@ import { buttonClass } from "@/components/button-class";
 import { Badge, PageHeader } from "@/components/ui";
 import { isUuid, loadProject } from "@/lib/project";
 import { failureReason, modelName } from "@/lib/run-errors";
+
+export const metadata: Metadata = { title: "Answer" };
 
 /**
  * A prompt as a full page (Linear issue layout): the answer in a readable column and its

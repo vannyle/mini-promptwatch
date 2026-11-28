@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -6,6 +7,8 @@ import { A, Badge, Empty, Ext, Highlighted, ModelLabel, OutcomeBadge, PageHeader
 import { brandEntity, competitorEntities, findAliasRanges } from "@/lib/mentions";
 import { isUuid, loadProject } from "@/lib/project";
 import { claimsWithOutcomes } from "@/lib/queries";
+
+export const metadata: Metadata = { title: "Run" };
 
 async function RunView({ params }: { params: Promise<{ id: string; runId: string }> }) {
   const p = await loadProject(params);

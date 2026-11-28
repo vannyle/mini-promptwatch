@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -9,6 +10,8 @@ import { PAGE_TYPES } from "@/lib/crawl/page-type";
 import { plural } from "@/lib/display";
 import { isUuid, loadProject } from "@/lib/project";
 import { latestChecks } from "@/pipeline/judge-claims";
+
+export const metadata: Metadata = { title: "Page" };
 
 async function PageViewer({
   params,

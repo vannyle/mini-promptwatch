@@ -9,7 +9,7 @@ import "./globals.css";
 const THEME_SCRIPT = `try{var t=localStorage.getItem("mpw-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export const metadata: Metadata = {
-  title: "Mini Promptwatch",
+  title: { default: "Mini Promptwatch", template: "%s · Mini Promptwatch" },
   description: "Track what AI models say about a brand, and check whether it is true.",
 };
 

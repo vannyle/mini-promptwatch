@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { desc, eq, sql } from "drizzle-orm";
 import { Check, Circle, Columns3, History, Loader2, Minus, Plus, RotateCw, Sparkles, TriangleAlert } from "lucide-react";
 import Link from "next/link";
@@ -18,6 +19,8 @@ import { isUuid, loadProject } from "@/lib/project";
 import { modelKey, shownModels } from "@/lib/queries";
 import { failureReason, modelName } from "@/lib/run-errors";
 import { enabledModels } from "@/pipeline/run-prompts";
+
+export const metadata: Metadata = { title: "Answers" };
 
 type Cell = {
   id: string;

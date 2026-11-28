@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { desc, sql } from "drizzle-orm";
 import { FolderOpen, Plus } from "lucide-react";
 import Link from "next/link";
@@ -6,6 +7,8 @@ import { db, schema } from "@/db/client";
 import { buttonClass } from "@/components/button-class";
 import { ProjectDirectory } from "@/components/client";
 import { ago, Empty, PageHeader, shortUrl } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Projects" };
 
 const STEPS = [
   ["Create a project", "One brand: its name, website and competitors."],

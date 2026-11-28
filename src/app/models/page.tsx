@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { env, parseModelRef, providerConfigured } from "@/env";
 import { Badge, Ext, Mono, PageHeader, Section, StatusDot } from "@/components/ui";
 import { CATALOG, CHECKED_ON, ROLE_LABEL, type Role } from "@/lib/model-catalog";
 import { modelName } from "@/lib/run-errors";
+
+export const metadata: Metadata = { title: "Models" };
 
 const ROLE_KIND: Record<Role, string> = { best: "ok", default: "related", budget: "pending", preview: "mixed" };
 

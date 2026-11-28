@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { desc, eq, sql } from "drizzle-orm";
 import { Suspense } from "react";
 import { db, schema } from "@/db/client";
@@ -5,6 +6,8 @@ import { A, Badge, Empty, ModelLabel, PageHeader, Section, usd, when } from "@/c
 import { plural } from "@/lib/display";
 import { isUuid, loadProject } from "@/lib/project";
 import { modelKey } from "@/lib/queries";
+
+export const metadata: Metadata = { title: "Runs" };
 
 async function Runs({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const p = await loadProject(params);

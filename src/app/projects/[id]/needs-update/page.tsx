@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { NeedsUpdateList } from "@/components/needs-update-list";
 import { PageHeader } from "@/components/ui";
 import { loadProject } from "@/lib/project";
 import { groupByPage, pagesAndFacts } from "@/lib/needs-update-groups";
 import { needsUpdateList } from "@/lib/queries";
+
+export const metadata: Metadata = { title: "Needs update" };
 
 async function NeedsUpdate({ params }: { params: Promise<{ id: string }> }) {
   const p = await loadProject(params);

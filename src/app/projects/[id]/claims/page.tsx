@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ClaimPanel } from "@/components/claim-panel";
 import { SidePanel, TriageKeys } from "@/components/client";
@@ -5,6 +6,8 @@ import { MarkButtons } from "@/components/mark-buttons";
 import { A, Empty, label, ModelLabel, OutcomeBadge, PageHeader, Segmented } from "@/components/ui";
 import { isUuid, loadProject } from "@/lib/project";
 import { claimsWithOutcomes, type ClaimRow } from "@/lib/queries";
+
+export const metadata: Metadata = { title: "Claims" };
 
 /**
  * Claims as a review queue. The default view holds what still needs a human: claims you

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -11,6 +12,8 @@ import { plainExcerpt, plural, verdictReason } from "@/lib/display";
 import { isUuid, loadProject } from "@/lib/project";
 import { claimsWithOutcomes } from "@/lib/queries";
 import { invertOutcome } from "@/lib/verdict";
+
+export const metadata: Metadata = { title: "Claim" };
 
 const SOURCE_FILTERS = [
   ["all", "All sources"],
