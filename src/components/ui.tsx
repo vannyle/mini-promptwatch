@@ -1,7 +1,8 @@
+import { SiteLogo } from "@/components/brand";
 import { hostOf, pageName, providerName, providerOf } from "@/lib/display";
 import { modelName } from "@/lib/run-errors";
 import { resolveHighlights, type HighlightRange } from "@/lib/text/highlights";
-import { ArrowLeft, Globe, Inbox, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Inbox, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { ToggleLink } from "@/components/client";
 import type { ReactNode } from "react";
@@ -251,7 +252,7 @@ export function PageHeader({
         {eyebrow && <p className="mb-1 text-[11px] font-medium tracking-[0.12em] text-muted uppercase">{eyebrow}</p>}
         {site && (
           <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
-            <Globe aria-hidden className="size-3.5 shrink-0" />
+            <SiteLogo site={site} name={shortUrl(site)} size={14} />
             <span className="truncate">{shortUrl(site)}</span>
           </p>
         )}

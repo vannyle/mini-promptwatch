@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .bg { fill: #1b1a19 } .bubble { fill: #fbfaf9 } .check { stroke: #2f62d8 }
+    @media (prefers-color-scheme: dark) { .bg { fill: #f2f0ee } .bubble { fill: #1b1a19 } .check { stroke: #6b9bff } }
+  </style>
+  <rect class="bg" width="32" height="32" rx="8"/>
+  <path class="bubble" d="M8 11.5A3.5 3.5 0 0 1 11.5 8h9A3.5 3.5 0 0 1 24 11.5v6a3.5 3.5 0 0 1-3.5 3.5H15l-4.6 3.6c-.4.3-.9 0-.9-.4V21h.2A3.5 3.5 0 0 1 8 17.5z"/>
+  <path class="check" d="m12.4 14.6 2.4 2.4 4.8-5" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

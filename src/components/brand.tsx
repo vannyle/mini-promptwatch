@@ -1,0 +1,67 @@
+"use client";
+
+import { useState } from "react";
+import { iconDomain } from "@/lib/site-icon";
+
+/**
+ * A brand's logo from its website (served by /api/icon, cached after the first fetch), on a
+ * white tile so dark logos stay visible in dark mode. Falls back to the brand's initial when
+ * the site has no usable icon.
+ */
+export function SiteLogo({ site, name, size = 20, className = "" }: { site?: string | null; name: string; size?: number; className?: string }) {
+  const domain = site ? iconDomain(site) : null;
+  const [failed, setFailed] = useState(false);
+  const radius = Math.max(4, Math.round(size / 4));
+  const box = { width: size, height: size, borderRadius: radius };
+  if (!domain || failed)
+    return (
+      <span
+        aria-hidden
+        style={{ ...box, fontSize: Math.round(size * 0.5) }}
+        className={`inline-grid shrink-0 place-items-center bg-foreground font-semibold leading-none text-surface ${className}`}
+      >
+        {name.trim().charAt(0).toUpperCase() || "?"}
+      </span>
+    );
+  return (
+    // color-scheme: light makes SVG logos with their own dark-mode styles render their light
+    // version, which is the one meant for the white tile.
+    <span aria-hidden style={{ ...box, colorScheme: "light" }} className={`inline-grid shrink-0 place-items-center overflow-hidden bg-white ring-1 ring-line ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny cached icons; next/image adds nothing here */}
+      <img
+        src={`/api/icon/${encodeURIComponent(domain)}`}
+        alt=""
+        width={Math.round(size * 0.75)}
+        height={Math.round(size * 0.75)}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+        style={{ width: "75%", height: "75%", objectFit: "contain", colorScheme: "light" }}
+      />
+    </span>
+  );
+}
+
+/**
+ * The Mini Promptwatch mark: a speech bubble (what the assistants say) with a check in it
+ * (checked against the brand's own site). Drawn with theme colours, so it inverts in dark mode.
+ */
+export function BrandMark({ size = 20, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 32 32" className={`shrink-0 ${className}`}>
+      <rect width="32" height="32" rx="8" fill="var(--gray-12)" />
+      <path d="M8 11.5A3.5 3.5 0 0 1 11.5 8h9A3.5 3.5 0 0 1 24 11.5v6a3.5 3.5 0 0 1-3.5 3.5H15l-4.6 3.6c-.4.3-.9 0-.9-.4V21h.2A3.5 3.5 0 0 1 8 17.5z" fill="var(--gray-1)" />
+      <path d="m12.4 14.6 2.4 2.4 4.8-5" fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Mark plus name, for the sidebar footer and the home page. */
+export function BrandLockup({ size = 18, className = "" }: { size?: number; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <BrandMark size={size} />
+      <span className="whitespace-nowrap font-semibold tracking-[-0.01em]">Mini Promptwatch</span>
+    </span>
+  );
+}

@@ -7,6 +7,7 @@ import { runStep } from "@/app/actions";
 import { SubmitButton } from "@/components/client";
 import { ProviderNotice } from "@/components/provider-notice";
 import { RunMenu } from "@/components/run-menu";
+import { SiteLogo } from "@/components/brand";
 import { NeedsUpdateList } from "@/components/needs-update-list";
 import { groupByPage, pagesAndFacts } from "@/lib/needs-update-groups";
 import { A, ago, Delta, Empty, Kpi, KpiStrip, label, Meter, ModelLabel, Mono, OutcomeBar, PageHeader, pct, Section, Sparkline, usd } from "@/components/ui";
@@ -267,9 +268,12 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
                   </p>
                   <ul className="space-y-2 text-[13px]">
                     {marketRows.slice(0, 5).map((r) => (
-                      <li key={r.name} className="grid grid-cols-[1.25rem_7rem_1fr_2.75rem] items-center gap-2">
+                      <li key={r.name} className="grid grid-cols-[1.25rem_8rem_1fr_2.75rem] items-center gap-2">
                         <span className="text-right text-xs tabular-nums text-subtle">{r.rank}</span>
-                        <span className={`truncate ${r.isBrand ? "font-medium" : "text-muted"}`}>{r.name}</span>
+                        <span className={`flex min-w-0 items-center gap-1.5 ${r.isBrand ? "font-medium" : "text-muted"}`}>
+                          <SiteLogo site={r.isBrand ? p.websiteUrl : (p.competitors.find((c) => c.name === r.name)?.domain ?? null)} name={r.name} size={16} />
+                          <span className="truncate">{r.name}</span>
+                        </span>
                         <Meter value={r.shareOfVoice ?? 0} label={`${r.name} share of voice`} highlight={r.isBrand} />
                         <span className="text-right tabular-nums text-muted">{pct(r.shareOfVoice)}</span>
                       </li>

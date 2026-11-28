@@ -5,6 +5,7 @@ import { Empty, Kpi, KpiStrip, Meter, PageHeader, pct, Section, Segmented, Spark
 import { type BrandRow, change, heatmap, leaderboard, shareByModel } from "@/lib/market";
 import { loadMarket } from "@/lib/market-data";
 import { loadProject } from "@/lib/project";
+import { SiteLogo } from "@/components/brand";
 import { modelKey } from "@/lib/queries";
 import { modelName } from "@/lib/run-errors";
 import { enabledModels } from "@/pipeline/run-prompts";
@@ -69,6 +70,8 @@ async function Market({ params, searchParams }: { params: Promise<{ id: string }
   const colour = new Map<string, string>();
   let ci = 0;
   for (const r of rows) colour.set(r.name, r.isBrand ? "var(--accent)" : PALETTE[ci++ % PALETTE.length]);
+  // Each brand's website, for its logo: the project's site, or the competitor's domain.
+  const siteOf = (name: string, isBrand: boolean) => (isBrand ? p.websiteUrl : (p.competitors.find((c) => c.name === name)?.domain ?? null));
 
   const heat = heatmap(now, brand, competitors);
   const lost = heat.filter((h) => h.lost);
@@ -124,6 +127,7 @@ async function Market({ params, searchParams }: { params: Promise<{ id: string }
                     <td>
                       <span className="inline-flex items-center gap-2">
                         <span aria-hidden className="size-2.5 rounded-full" style={{ background: colour.get(r.name) }} />
+                        <SiteLogo site={siteOf(r.name, r.isBrand)} name={r.name} size={18} />
                         <span className={r.isBrand ? "font-semibold" : ""}>{r.name}</span>
                         {r.isBrand && <span className="rounded bg-accent-soft px-1.5 text-[11px] text-accent-fg">you</span>}
                       </span>

@@ -28,6 +28,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { BrandLockup, BrandMark, SiteLogo } from "@/components/brand";
 import { buttonClass } from "@/components/button-class";
 import { toast } from "@/components/toaster";
 
@@ -414,7 +415,8 @@ function initial(name: string) {
   return name.trim().charAt(0).toUpperCase() || "?";
 }
 
-function ProjectAvatar({ name }: { name: string }) {
+function ProjectAvatar({ name, site }: { name: string; site?: string }) {
+  if (site) return <SiteLogo site={site} name={name} size={20} />;
   return (
     <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-[5px] bg-foreground text-[11px] font-semibold text-surface">
       {initial(name)}
@@ -442,7 +444,7 @@ function ProjectSwitcher({ projects, currentId }: { projects: ShellProject[]; cu
   return (
     <details ref={ref} className="relative">
       <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-md px-2 hover:bg-hover [&::-webkit-details-marker]:hidden">
-        {current ? <ProjectAvatar name={current.name} /> : <FolderOpen aria-hidden className="size-4 text-subtle" />}
+        {current ? <ProjectAvatar name={current.name} site={current.websiteUrl} /> : <BrandMark size={20} />}
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{current?.name ?? "All projects"}</span>
         <ChevronsUpDown aria-hidden className="size-3.5 text-subtle" />
       </summary>
@@ -450,7 +452,7 @@ function ProjectSwitcher({ projects, currentId }: { projects: ShellProject[]; cu
         <div className="px-2 py-1.5 text-xs font-medium text-muted">Projects</div>
         {projects.map((p) => (
           <Link key={p.id} href={`/projects/${p.id}${section}`} className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-hover">
-            <ProjectAvatar name={p.name} />
+            <ProjectAvatar name={p.name} site={p.websiteUrl} />
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
             {p.id === currentId && <Check aria-hidden className="size-3.5 text-accent" />}
           </Link>
@@ -583,9 +585,12 @@ export function Sidebar({ projects, fixesByProject }: { projects: ShellProject[]
       <div className="mt-auto space-y-3">
         {projectId && <JobStatus key={projectId} projectId={projectId} placement="sidebar" />}
         <SettingsLink projectId={projectId} />
-        <div className="flex items-center justify-between gap-2 border-t border-line px-2 pt-3">
-          <span className="text-[11px] font-medium text-subtle">Mini Promptwatch</span>
-          <ThemeSwitch />
+        <div className="space-y-2.5 border-t border-line px-2 pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-subtle">Theme</span>
+            <ThemeSwitch />
+          </div>
+          <BrandLockup size={16} className="text-[12px] text-muted" />
         </div>
       </div>
     </aside>
@@ -685,9 +690,7 @@ export function ProjectDirectory({ projects }: { projects: DirectoryProject[] })
               className="group flex h-full min-w-0 flex-col gap-5 rounded-[10px] border border-line p-5 hover:border-line-strong hover:bg-panel"
             >
               <div className="flex items-start justify-between">
-                <span aria-hidden className="grid size-10 place-items-center rounded-md border border-line bg-panel text-base font-semibold">
-                  {p.name.trim().charAt(0).toUpperCase()}
-                </span>
+                <SiteLogo site={p.site} name={p.name} size={40} />
                 <ArrowRight aria-hidden className="size-4 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
               </div>
               <div className="min-w-0">

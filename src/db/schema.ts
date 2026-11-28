@@ -462,3 +462,16 @@ export const jobs = pgTable(
   },
   (t) => [index("jobs_project_idx").on(t.projectId, t.createdAt)],
 );
+
+/**
+ * Website logos for project and competitor tiles, fetched once per domain and served from
+ * here (the browser never contacts the brand's site). `data` is base64; null with a
+ * `fetchedAt` means "no usable icon", so it isn't fetched again for a while.
+ */
+export const siteIcons = pgTable("site_icons", {
+  domain: text("domain").primaryKey(),
+  contentType: text("content_type"),
+  data: text("data"),
+  sourceUrl: text("source_url"),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
