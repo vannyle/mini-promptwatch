@@ -82,7 +82,7 @@ type Job = {
 };
 
 const JOB_LABEL: Record<string, string> = {
-  full: "Run all",
+  full: "Full check",
   run: "Answering prompts",
   extract: "Extracting claims",
   group: "Grouping claims",

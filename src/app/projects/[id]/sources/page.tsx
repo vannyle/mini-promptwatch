@@ -49,7 +49,7 @@ async function Pages({ projectId, site }: { projectId: string; site: string }) {
         </form>
       </div>
       {pages.length === 0 ? (
-        <Empty title="No pages yet" icon={Globe}>Run all fetches the brand&apos;s pages, or add a URL above.</Empty>
+        <Empty title="No pages yet" icon={Globe}>A full check fetches the brand&apos;s pages, or add a URL above.</Empty>
       ) : (
         <div className="table-card">
           <table className="table">

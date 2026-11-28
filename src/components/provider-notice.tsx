@@ -22,7 +22,7 @@ export function ProviderNotice() {
           {ready.length === 0 ? "No answer provider has a key." : `Only one answer provider is set up (${ready[0]}).`}
         </span>{" "}
         <span className="text-muted">
-          Visibility compares models, and the assignment asks for at least two providers. Add {missing.map((p) => KEY[p]).join(", ")} to .env, list the model in ANSWER_MODELS, and restart.
+          Visibility compares models, so add keys for at least two providers. Add {missing.map((p) => KEY[p]).join(", ")} to .env, list the model in ANSWER_MODELS, and restart.
         </span>
       </span>
     </div>

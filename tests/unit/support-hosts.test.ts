@@ -18,6 +18,12 @@ describe("supportOrigins (docs and help hosts tried during discovery)", () => {
     ["https://docs.acme.dev", ["docs.acme.dev", "acme.dev"], ["https://docs.acme.dev".replace("docs.", "help."), "https://support.acme.dev"]],
     ["https://resend.com", ["https://www.resend.com/", "resend.com"], ["https://docs.resend.com", "https://help.resend.com", "https://support.resend.com"]],
   ])("%s %j", (site, domains, expected) => expect(supportOrigins(site, domains)).toEqual(expected));
+
+  it.each([
+    ["http://127.0.0.1:4321", ["127.0.0.1"]],
+    ["http://localhost:3000", ["localhost"]],
+    ["http://intranet", []],
+  ])("tries no subdomains for %s", (site, domains) => expect(supportOrigins(site, domains)).toEqual([]));
 });
 
 describe("brand-host matching", () => {

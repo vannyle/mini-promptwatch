@@ -68,6 +68,8 @@ d("pipeline (fake model, local site)", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.JUDGE_MODEL = "anthropic:claude-sonnet-5-5";
+    // The fake model has no rate limits: don't inherit request pacing from a developer's .env.
+    process.env.PROVIDER_RPM = "";
     server = createServer((req, res) => {
       const page = SITE[(req.url ?? "/").split("?")[0]];
       if (!page) {

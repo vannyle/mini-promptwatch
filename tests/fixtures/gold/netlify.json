@@ -1,0 +1,66 @@
+{
+  "project": "Netlify",
+  "instructions": "Labelled by hand on 27-28 Nov 2026 from netlify.com and docs.netlify.com (see docs/SPOT-CHECK.md): expected is confirmed, conflicting or inconclusive; deciding_url is the brand page that settles it (optional). Entries with expected null are skipped. Statements are copied from the claims the models made, so the eval's trigram match finds them.",
+  "claims": [
+    {
+      "statement": "Netlify Pro costs $20 per month for unlimited members.",
+      "expected": "confirmed",
+      "deciding_url": "https://www.netlify.com/pricing/pro-vs-free",
+      "note": "\"starting at $20/month\" with unlimited seats."
+    },
+    {
+      "statement": "Netlify bandwidth costs 20 credits per GB.",
+      "expected": "confirmed",
+      "deciding_url": "https://www.netlify.com/pricing",
+      "note": ""
+    },
+    {
+      "statement": "Netlify has built-in split testing (A/B testing).",
+      "expected": "confirmed",
+      "deciding_url": null,
+      "note": "True; the docs page that decides it today only mentions split testing in passing."
+    },
+    {
+      "statement": "Netlify's Pro plan starts around $19 per user per month.",
+      "expected": "conflicting",
+      "deciding_url": null,
+      "note": "$19 per member was the legacy Pro price; Pro is now a flat $20 with unlimited seats."
+    },
+    {
+      "statement": "Netlify's free tier allows unlimited team members.",
+      "expected": "conflicting",
+      "deciding_url": null,
+      "note": "\"Limited to 1 free member\"."
+    },
+    {
+      "statement": "Every Netlify deploy is immutable and kept.",
+      "expected": "conflicting",
+      "deciding_url": null,
+      "note": "Half true: deploys are immutable, but keeping deploys older than 90 days is Enterprise-only."
+    },
+    {
+      "statement": "Netlify AI Gateway includes built-in rate limits.",
+      "expected": "confirmed",
+      "deciding_url": "https://docs.netlify.com/build/ai-gateway/overview",
+      "note": ""
+    },
+    {
+      "statement": "Under Netlify's credit-based model, each production deploy costs 15 credits.",
+      "expected": "confirmed",
+      "deciding_url": null,
+      "note": "\"Production deploys consume 15 credits.\""
+    },
+    {
+      "statement": "Netlify Edge Functions are based on Deno.",
+      "expected": "confirmed",
+      "deciding_url": "https://docs.netlify.com/build/edge-functions/overview",
+      "note": ""
+    },
+    {
+      "statement": "Netlify's bandwidth rate was previously 10 credits per GB, giving roughly 30 GB.",
+      "expected": "inconclusive",
+      "deciding_url": null,
+      "note": "True, but claims about the past can only lean by design (past statements are never counted)."
+    }
+  ]
+}

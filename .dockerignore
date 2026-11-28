@@ -1,4 +1,7 @@
 node_modules
 .next
-.env
 .git
+coverage
+# Never copy local env files (keys) into the image; the example is safe.
+.env*
+!.env.example

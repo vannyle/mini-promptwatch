@@ -10,7 +10,7 @@ import { ago, Empty, PageHeader, shortUrl } from "@/components/ui";
 const STEPS = [
   ["Create a project", "One brand: its name, website and competitors."],
   ["Add prompts", "The questions a buyer would ask an AI assistant."],
-  ["Run all", "Every model answers; the claims are checked against the brand's own site."],
+  ["Run a full check", "Every model answers; the claims are checked against the brand's own site."],
 ] as const;
 
 export default async function Home() {

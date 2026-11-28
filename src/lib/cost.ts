@@ -12,7 +12,7 @@
  * demo. Rows marked `verified: false` were not checked against a pricing page.
  */
 
-export const PRICE_TABLE_VERSION = "2026-11-27";
+export const PRICE_TABLE_VERSION = "2026-11-28";
 
 export type Price = {
   inputPerM: number;
@@ -39,6 +39,13 @@ export const PRICES: Record<string, Price> = {
   "google:gemini-3.1-flash-lite": { inputPerM: 0.25, outputPerM: 1.5, webSearchPer1k: 14, verified: true },
   "google:gemini-4-argon": { inputPerM: 2, outputPerM: 10, webSearchPer1k: 14, verified: true },
   "google:gemini-4-carbon": { inputPerM: 2, outputPerM: 10, webSearchPer1k: 14, verified: true },
+  // OpenAI GPT-6 Astra: tokens from OpenAI's gpt-6-astra model page, checked 2026-11-28 (cached
+  // input $1 per MTok; prompts over 272K input tokens are repriced higher, which isn't modelled).
+  // Web search: $10 per 1,000 calls from the pricing page's tools table; the search content
+  // tokens are billed at the model's token rates on top.
+  "openai:gpt-6-astra": { inputPerM: 10, outputPerM: 50, webSearchPer1k: 10, verified: true },
+  // Perplexity Sonar is left out on purpose: its pricing pages now describe a different API and
+  // show no per-request fee, so it stays "price not set" until PRICES_JSON sets it.
 };
 
 /** Extra prices from the PRICES_JSON env var: {"provider:model": {inputPerM, outputPerM, ...}}. */

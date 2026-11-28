@@ -17,7 +17,7 @@ cp .env.example .env      # add at least one provider key
 docker compose up --build
 ```
 
-This starts Postgres 16 and the app on http://localhost:3000, runs the migrations and seeds the Neon and RevenueCat projects. Open a project and press **Run all**.
+This starts Postgres 16 and the app on http://localhost:3000, runs the migrations and seeds the Neon and RevenueCat projects. Open a project and press **Run → Full check** (the menu shows an estimated cost first).
 
 If port 3000 is taken: `APP_PORT=3001 docker compose up --build`. The database isn't published on a host port, so a local Postgres on 5432 doesn't get in the way.
 
@@ -44,11 +44,11 @@ All keys are optional. A provider without a key is shown as "not configured" and
 | `npm run dev` | App with hot reload |
 | `npm test` | Unit tests (no keys, no database) |
 | `npm run test:integration` | The whole pipeline end to end with a fake model and a local test website. Needs `TEST_DATABASE_URL` (a database it may truncate). |
-| `npm run e2e` | Browser smoke test against a running app (`BASE_URL`, default http://localhost:3000): create a project, add a prompt, open the claims page. Start the app with `E2E_FAKE_AUTOFILL=1` to also check Settings → Suggest with AI → Apply with a fixed answer (no model call) |
+| `npm run e2e` | Browser smoke test against a running app (`BASE_URL`, default http://localhost:3000): create a project, add suggested prompts, open the claims, overview and Needs update pages. To also check Settings → Suggest with AI → Apply with a fixed answer (no model call, no key needed), set `E2E_FAKE_AUTOFILL=1` both when starting the app and when running `npm run e2e` |
 | `npm run pipeline -- Neon all` | Run the pipeline from the command line. Steps: `all`, `run`, `extract`, `group`, `crawl`, `judge`, `judge-all`, `recompute` (re-decide stored checks with the current rules, no model calls), `recheck-weak` (see below); add `--force` to re-extract or re-fetch |
 | `npm run pipeline -- Netlify recheck-weak` | Finds claims the evidence didn't settle (Inconclusive, or decided by a single page), prints how many and the estimated cost, and stops. With `--yes` it fetches up to 5 brand pages per claim whose URL or title matches the claim's key terms (40 per pass, docs hosts included) and re-checks those claims with them in front of the judge. `--inconclusive-only` skips the single-page ones; `--inconclusive-and-single-conflicting` keeps the single-page Conflicting ones too. |
 | `npm run verify-quotes` | Audit: every stored quote equals `page.text.slice(start, end)`. Exits 1 if not. |
-| `npm run eval -- tests/fixtures/gold/neon.json` | Compare outcomes with a hand-labelled gold set |
+| `npm run eval -- tests/fixtures/gold/netlify.json` | Compare outcomes with a hand-labelled gold set (no model calls). `netlify.json` holds the 10 spot-checked Netlify claims; `neon.json` is an unlabelled template. |
 | `npm run typecheck`, `npm run lint` | Types and lint |
 
 ## How it works
@@ -75,7 +75,7 @@ Every step persists its results. One model failing never loses the others, and r
 
 ### The rules that matter
 
-- **Which pages the judge sees:** at most 10 per claim (`MAX_PAGES` in `src/pipeline/retrieve.ts`), found by Postgres full-text search. Extra evidence URLs from Settings come first whenever they match the claim at all, then pricing or legal pages boosted by the claim's topic, then the brand's own pages up to 6 (`BRAND_PAGE_RESERVE`), then the best of the rest. Third-party pages from web-search citations can't crowd out the brand's pages.
+- **Which pages the judge sees:** at most 10 per claim (`MAX_PAGES` in `src/pipeline/retrieve.ts`), found by Postgres full-text search, in this order: on a re-check, the pages that carried the claim's earlier verdicts (`PREVIOUS_CHECKS`); extra evidence URLs from Settings that match the claim at all; pages found for the claim by claim-driven discovery (`recheck-weak`); pricing or legal pages boosted by the claim's topic; the brand's own pages up to 6 (`BRAND_PAGE_RESERVE`); then the best of the rest. Third-party pages from web-search citations can't crowd out the brand's pages.
 
 - **Verdicts come only from verified quotes.** The judge model proposes quotes and labels them (supports, contradicts, related; current or past). Code checks each quote against the stored page text: exact, then normalized (quotes, dashes, spaces, NFKC) with an index map back to the original, then a repair against nearby sentences at ≥ 0.9 similarity, where numbers, currencies and units must match exactly. Anything else is rejected and never shown.
 - **Stored quotes are substrings by construction.** We store `page.text.slice(start, end)`, never the model's string. `npm run verify-quotes` re-checks all of them, and the page viewer highlights each one in the stored text.
@@ -94,7 +94,7 @@ The last two separate "the model is wrong" from "we couldn't check it". All thre
 
 ### Cost
 
-Every call writes a row to `llm_calls` with tokens, web-search calls and cost. Prices live in a versioned table in `src/lib/cost.ts`; models that are not in it show as "price not set" rather than a guess. Add prices with `PRICES_JSON` in `.env`. Only the Claude rows were checked against Anthropic's list prices; fill in the other providers from their pricing pages before a demo.
+Every call writes a row to `llm_calls` with tokens, web-search calls and cost. Prices live in a versioned table in `src/lib/cost.ts`; models that are not in it show as "price not set" rather than a guess. Add prices with `PRICES_JSON` in `.env`. The Claude, Gemini and GPT-6 Astra rows were checked against each provider's pricing page (table version `2026-11-28`). Perplexity Sonar is not in the table and shows "price not set" until you add it with `PRICES_JSON`.
 
 ## Using the app
 
@@ -102,13 +102,15 @@ The sidebar follows the workflow. Each page starts with what needs a decision.
 
 | Page | What it shows |
 |---|---|
-| **Projects** | One card per brand. **New project** (`/projects/new`) asks for the brand, website, domains, aliases and competitors. |
+| **Projects** | One card per brand. **New project** (`/projects/new`) asks for the brand, website, domains, aliases and competitors; *Fill with AI* drafts them from the website. |
 | **Overview** | *Needs attention* (pages that need an update, conflicting claims, a drop in mention rate, failed answers), then mention rate with its trend, share of voice, accuracy and pages to fix, then three sections: *Are we visible?*, *Is what they say true?*, *What should we fix?* Single steps and cost are collapsed at the bottom. |
-| **Answers** | One grid of prompt × model with the latest answer per cell; edit prompts in place, re-run one cell. *Batch history* lists every run. |
+| **Answers** | One grid of prompt × model with the latest answer per cell; edit prompts in place, re-run one cell. *Suggest prompts* proposes prompts by group (discovery, comparison, alternatives, pricing, features), optionally researched from the brand's website. *Batch history* lists every run. |
+| **Market** | Rank, share of voice, visibility and average position for the brand and each competitor, which brands each prompt's answers name, and the split per model. |
 | **Claims** | A review queue: *Needs review* (unmarked claims the evidence doesn't confirm) first, worst and most repeated on top. Opening a claim shows a side panel with the verdict, quotes and mark buttons. Keys: `j`/`k` move, `Enter` open, `a` accurate, `x` inaccurate, `Esc` close. |
 | **Claim page** | Verdict and explanation, how each model said it, and the evidence quotes; all sources read and the check history are collapsed. |
-| **Needs update** | Brand pages to update ("Change on your site"): the wrong sentence next to the authoritative one, most repeated first. |
-| **Sources** | Pages read as evidence, with type, tier and date; the page viewer highlights every stored quote. |
+| **Needs update** | Brand pages to update, one card per page ("1 page · 2 wrong facts"): each wrong sentence once, with the deciding page's sentence for every wrong fact it states; most model mentions first. |
+| **Sources** | Pages read as evidence, with type, tier and date; the page viewer highlights the stored quotes from each claim's latest check, coloured by the claim you opened it from. |
+| **Settings** | Brand, domains, aliases, competitors and extra evidence URLs; *Suggest with AI* proposes changes from the website, applied only when you press Apply. |
 | **Models** | Which answer and fact-check models are configured, and which are skipped for lack of a key. |
 
 Light, dark and system themes are in the sidebar footer. The design notes are in [`docs/UX-RESEARCH.md`](docs/UX-RESEARCH.md) and [`docs/VISUAL-DESIGN.md`](docs/VISUAL-DESIGN.md).
@@ -144,6 +146,8 @@ A hand check of 10 verdicts against the live pages is in [`docs/SPOT-CHECK.md`](
 **Claim-driven re-check** (`npm run pipeline -- Netlify recheck-weak --inconclusive-and-single-conflicting --yes --max-usd=2`): the 72 claims the evidence hadn't settled (Inconclusive, or Conflicting on a single page) got up to 5 brand pages each whose URL or title matched their key terms. That fetched 40 new pages (34 of them docs) and re-checked the 72 claims for **$1.44** (estimate $1.66). 37 outcomes changed, 13 of them from "leans confirmed" to Confirmed: "15 credits per production deploy" and "Edge Functions are based on Deno" are now Confirmed from docs pages. The spot check still scores 7 of 10, but a different 7: the two retrieval misses are fixed, while two other claims got worse because the new pages pushed the pages that had settled them out of the judge's 10 slots (see the spot check).
 
 **Fix: a re-check keeps its earlier evidence.** The judge's pages are now chosen in this order: the pages that carried supports or contradicts quotes in the claim's last 3 checks (`PREVIOUS_CHECKS`), with the chunks holding those quotes; then extra evidence URLs; then discovered pages in the slots left; then the usual ranking. `recheck-weak --claims=id1,id2` re-checks chosen claims, with the same dry run and `--max-usd`. A targeted re-check of 3 claims cost **$0.06** and fixed all three: AI Gateway "built-in rate limits" is now Confirmed by the AI Gateway docs ("Netlify applies rate limits for your team's usage of the AI Gateway…"); "previous bandwidth rate was 10 credits per GB" leans confirmed again from the April 2026 changelog; and "every deploy is immutable and kept" is Conflicting again, with the Enterprise-only deploy retention row back in. The spot check now scores **10 of 10** (one of them a half-true claim; see the spot check).
+
+`npm run eval -- tests/fixtures/gold/netlify.json` (the same 10 claims as a gold set): outcome agreement **10/10 (100%)**, deciding page 3/4. These are the claims the fixes were made against, so this shows the fixes hold, not accuracy on unseen claims; a larger gold set is the first item under "With another week".
 
 Note: the prompts were added and run in three goes (4 Pricing prompts, then 6 more, then one retried answer). To show them as one run, the three runs were merged into one batch by hand in the database. The app itself starts a new run each time you press Run.
 
@@ -186,9 +190,11 @@ Note: the prompts were added and run in three goes (4 Pricing prompts, then 6 mo
 ```
 scripts/         seed, pipeline CLI, verify-quotes audit, eval
 src/app/         pages, server actions, job status route
-src/lib/         pure logic: text, crawl, verdict, authority, needs-update, score, cost, mentions
+src/lib/         pure logic: text, crawl, verdict, authority, needs-update, score, cost, mentions,
+                 market, claim-discovery, prompt suggestions
 src/lib/llm/     model registry, call wrapper, Zod schemas, prompts
-src/pipeline/    run-prompts, extract, group, crawl, retrieve, judge, orchestrate, jobs, schedule
+src/pipeline/    run-prompts, extract, group, crawl, retrieve, judge, discover-for-claims,
+                 orchestrate, jobs, schedule
 tests/unit/      table-driven tests for the pure rules and utilities
 tests/integration/  the full pipeline with a fake model and a local website
 tests/e2e/       browser smoke test

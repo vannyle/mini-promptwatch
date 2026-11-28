@@ -8,7 +8,8 @@ import { modelName } from "@/lib/run-errors";
 /** Focused creation form (reference app keeps project creation on its own narrow page). */
 async function NewProject() {
   await connection();
-  const canAutofill = providerConfigured(parseModelRef(env().EXTRACT_MODEL).provider);
+  // E2E_FAKE_AUTOFILL=1 answers with a fixed suggestion and needs no key (smoke test).
+  const canAutofill = providerConfigured(parseModelRef(env().EXTRACT_MODEL).provider) || process.env.E2E_FAKE_AUTOFILL === "1";
   return (
       <div className="max-w-xl space-y-8">
         <PageHeader

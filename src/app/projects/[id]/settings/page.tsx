@@ -21,7 +21,7 @@ async function Settings({ params }: { params: Promise<{ id: string }> }) {
         projectId={p.id}
         website={p.websiteUrl}
         current={{ name: p.name, category: p.category, aliases: p.aliases.map((x) => x.text), competitors: p.competitors.map((c) => ({ name: c.name, domain: c.domain ?? null })) }}
-        canAutofill={providerConfigured(parseModelRef(env().EXTRACT_MODEL).provider)}
+        canAutofill={providerConfigured(parseModelRef(env().EXTRACT_MODEL).provider) || process.env.E2E_FAKE_AUTOFILL === "1"}
         modelName={modelName(env().EXTRACT_MODEL)}
       />
 

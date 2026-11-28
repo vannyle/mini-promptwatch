@@ -77,7 +77,7 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
     return (
       <div className="space-y-6">
         {header}
-        <Empty title="No claims yet">They appear after the answers are extracted and grouped. Press Run all on the overview.</Empty>
+        <Empty title="No claims yet">They appear after the answers are extracted and grouped. Press Run → Full check on the overview.</Empty>
       </div>
     );
 

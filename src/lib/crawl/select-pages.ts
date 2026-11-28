@@ -151,7 +151,9 @@ export function supportOrigins(websiteUrl: string, brandDomains: string[] = []):
   }
   const bases = [...new Set([site, ...brandDomains].map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "")).filter(Boolean))]
     // A brand domain that is itself a docs or help host has no further subdomains to try.
-    .filter((d) => !SUPPORT_HOST_PREFIXES.some((p) => d.startsWith(`${p}.`)));
+    .filter((d) => !SUPPORT_HOST_PREFIXES.some((p) => d.startsWith(`${p}.`)))
+    // IP addresses, localhost and single-label hosts have no subdomains to try.
+    .filter((d) => d.includes(".") && !/^[\d.:]+$/.test(d.replace(/:\d+$/, "")) && !d.endsWith("localhost"));
   const out = new Set<string>();
   for (const b of bases) for (const p of SUPPORT_HOST_PREFIXES) if (`${p}.${b}` !== site) out.add(`https://${p}.${b}`);
   return [...out];

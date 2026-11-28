@@ -20,11 +20,11 @@ async function Runs({ params, searchParams }: { params: Promise<{ id: string }>;
     .where(eq(schema.runBatches.projectId, p.id))
     .orderBy(desc(schema.runBatches.startedAt))
     .limit(30);
-  if (!batches.length) return <Empty title="No runs yet">Press Run all on the overview.</Empty>;
+  if (!batches.length) return <Empty title="No runs yet">Press Run → Full check on the overview.</Empty>;
   const back = (
     <div className="space-y-3">
       <PageHeader
-          back={{ href: `/projects/${p.id}/prompts`, label: "Answers" }} title="Batch history" description="Every Run all is one batch. Pick one to see its prompt × model grid." />
+          back={{ href: `/projects/${p.id}/prompts`, label: "Answers" }} title="Batch history" description="Every run is one batch. Pick one to see its prompt × model grid." />
     </div>
   );
   const selected = typeof sp.batch === "string" && isUuid(sp.batch) ? sp.batch : batches[0].b.id;

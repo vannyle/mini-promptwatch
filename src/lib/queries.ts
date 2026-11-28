@@ -240,7 +240,8 @@ export async function costByPurpose(projectId: string, since?: Date) {
       purpose: schema.llmCalls.purpose,
       calls: sql<number>`count(*)::int`,
       cost: sql<number | null>`sum(${schema.llmCalls.costUsd})::float`,
-      unpriced: sql<number>`count(*) filter (where ${schema.llmCalls.costUsd} is null)::int`,
+      // A failed call that used no tokens cost nothing; only calls with usage but no price count.
+      unpriced: sql<number>`count(*) filter (where ${schema.llmCalls.costUsd} is null and (${schema.llmCalls.inputTokens} > 0 or ${schema.llmCalls.outputTokens} > 0))::int`,
       input: sql<number>`sum(${schema.llmCalls.inputTokens})::int`,
       output: sql<number>`sum(${schema.llmCalls.outputTokens})::int`,
       searches: sql<number>`sum(${schema.llmCalls.webSearchCalls})::int`,
