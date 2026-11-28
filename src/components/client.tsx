@@ -421,6 +421,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
       { path: "", name: "Overview", icon: LayoutDashboard },
       { path: "/prompts", name: "Answers", icon: MessageSquareText, also: ["/runs"] },
       { path: "/market", name: "Market", icon: Trophy },
+      { path: "/sources", name: "Cited sources", icon: Globe },
     ],
   },
   {
@@ -428,7 +429,6 @@ const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
     items: [
       { path: "/claims", name: "Claims", icon: ListChecks },
       { path: "/needs-update", name: "Needs update", icon: Wrench, also: ["/fixes"] },
-      { path: "/sources", name: "Sources", icon: Globe },
     ],
   },
 ];

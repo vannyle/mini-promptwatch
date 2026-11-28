@@ -49,7 +49,11 @@ async function PageViewer({
     <div className="space-y-6">
       <div className="space-y-3">
         <PageHeader
-          back={{ href: `/projects/${p.id}/sources`, label: "Sources" }}
+          back={
+            page.origin === "citation"
+              ? { href: `/projects/${p.id}/sources`, label: "Cited sources" }
+              : { href: `/projects/${p.id}/settings#evidence-pages`, label: "Evidence pages" }
+          }
           title={page.title || page.url}
           description={
             <span className="font-mono text-[12.5px]">

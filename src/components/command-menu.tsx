@@ -19,10 +19,10 @@ const PAGES: Array<[string, string, string]> = [
   ["", "Overview", "dashboard home"],
   ["/prompts", "Answers", "prompts grid"],
   ["/market", "Market", "share of voice competitors leaderboard"],
+  ["/sources", "Cited sources", "sources citations links sites"],
   ["/claims", "Claims", "review queue facts"],
   ["/needs-update", "Needs update", "fix pages wrong"],
-  ["/sources", "Sources", "pages evidence"],
-  ["/settings", "Settings", "competitors aliases brand"],
+  ["/settings", "Settings", "competitors aliases brand evidence pages fetch"],
 ];
 
 type Action = { kind: "go"; href: string } | { kind: "run" } | { kind: "theme"; value: "light" | "dark" | "system" };

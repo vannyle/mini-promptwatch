@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { deleteProject, updateProject } from "@/app/actions";
 import { AliasEditor, CompetitorEditor, SubmitButton } from "@/components/client";
+import { EvidencePages } from "@/components/evidence-pages";
 import { SuggestChanges } from "@/components/project-form";
 import { settingsVersion } from "@/lib/project-autofill";
 import { Field, FormCard, PageHeader, Section } from "@/components/ui";
@@ -80,6 +81,10 @@ async function Settings({ params }: { params: Promise<{ id: string }> }) {
           </SubmitButton>
         </div>
       </form>
+
+      <Section divider aside id="evidence-pages" title="Evidence pages" description="Every page the fact check has read: the brand's own site, plus pages the models cited.">
+        <EvidencePages projectId={p.id} />
+      </Section>
 
       <Section divider aside title="Danger zone" description="Deleting a project removes all its prompts, runs, claims and pages. This cannot be undone.">
         <form action={deleteProject.bind(null, p.id)}>

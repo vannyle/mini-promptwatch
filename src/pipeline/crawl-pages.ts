@@ -243,7 +243,7 @@ export async function brandSitemap(project: { websiteUrl: string; brandDomains: 
   return sitemap.filter((e) => isHostOf(e.url, domains));
 }
 
-/** Add one page by hand (Sources tab) and fetch it. */
+/** Add one page by hand (Settings → Evidence pages) and fetch it. */
 export async function addManualPage(projectId: string, url: string) {
   const [project] = await db().select().from(schema.projects).where(eq(schema.projects.id, projectId));
   if (!project) throw new Error("project not found");

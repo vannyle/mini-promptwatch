@@ -197,7 +197,7 @@ async function ClaimDetail({
           {!check ? (
             <Empty>No pages have been read for this claim yet.</Empty>
           ) : sortedVerdicts.length === 0 ? (
-            <Empty title="No matching page">No crawled page matched this claim. Fetch more pages under Sources, then re-check.</Empty>
+            <Empty title="No matching page">No crawled page matched this claim. Add a page under Settings → Evidence pages, then re-check.</Empty>
           ) : (
             <div className="space-y-5">
               {hiddenCount > 0 && (
