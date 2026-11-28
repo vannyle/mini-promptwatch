@@ -1,7 +1,8 @@
 # Mini Promptwatch: implementation plan
 
-Status: draft for discussion. Nothing built yet.
-Demo brand: **Neon** (neon.com). Second project: RevenueCat.
+Status: the original plan, written before any code and kept as a record of the design reasoning. **The README describes what was built and is authoritative where the two differ.** Main differences: the showcase brand became Netlify (Neon, Resend and RevenueCat are also in the demo data); quote repair accepts only the same words (section on quote verification); comparison pages in the docs count as tier 2; there is no CI, so `npm run verify-quotes` is run by hand.
+
+Demo brand at planning time: **Neon** (neon.com). Second project: RevenueCat.
 
 ---
 
@@ -278,11 +279,11 @@ For each new claim:
 2. **Normalized match.** Normalize both sides: NFKC, straight quotes, standard dashes, nbsp → space, collapsed whitespace.
    - An index map converts the match back to offsets in the original text.
    - **We store the original page substring.**
-3. **Repair.** Compare against the sentences (and pairs of sentences) in the retrieved chunks, and accept a match with similarity ≥ 0.9.
+3. **Repair.** Compare against the sentences (and pairs of sentences) in the retrieved chunks, and accept a match only when the words are the same and in the same order (case, punctuation and spacing may differ). *Built version: the plan said similarity ≥ 0.9, which let "now available" match "not available"; see the README.*
    - **Numbers, currencies and units must match exactly.** "$19" can never be repaired to "$29".
    - The quote is marked `repaired`.
 4. **Reject** anything else, including quotes with ellipses or quotes stitched together from several places. Log the rejection rate.
-5. `scripts/verify-quotes.ts` re-checks `page.text.slice(start, end) === quote` for every row. It runs in CI and is documented for reviewers.
+5. `scripts/verify-quotes.ts` re-checks `page.text.slice(start, end) === quote` for every row. It is documented for reviewers and run by hand (there is no CI).
 
 ### 7.4 Verdicts (`verdict.ts`, pure and tested with tables)
 

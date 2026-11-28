@@ -106,7 +106,7 @@ Not taken: a 4px control radius (we keep 6px, closer to Vercel/Linear), Inter (w
 - **Segmented control** for view filters (Needs review / Confirmed / …), with counts.
 - **Status badge**: a dot plus a label on a soft fill. No outlined pills.
 - **Tables**:
-  - 40px rows, 12px muted headers, sticky header, row hover in `--gray-3`.
+  - 40px rows, 12px muted headers, row hover in `--gray-3`. (A sticky header was planned and left out: the lists are short.)
   - Numbers right-aligned in mono or tabular figures; the selected row gets an accent bar on the left.
   - Row actions appear on hover or focus (always shown on touch screens).
 - **Bars**: 6px high, track `--gray-4`, fill `--gray-9`. The brand's own row is filled with the accent, so it stands out against competitors.
@@ -151,9 +151,7 @@ What changed after a page-by-page audit (13 pages in light, dark and at 390px), 
 ## 6. Open items
 
 1. **"Needs attention" is a snapshot**, not a strict diff since the last run: claims have no per-run timestamps yet, so "new since last run" needs a small schema change.
-2. **Answer view in a side panel** from the Answers grid works on wide screens; on phones it opens full screen.
-3. **Favicons** for projects and pages instead of initials (needs a fetch and a cache; skipped to keep the app offline-friendly).
-4. **Optimistic marks**: marking a claim waits for the server round trip (about 100ms locally); an optimistic update would make it instant.
+2. **Optimistic marks**: marking a claim waits for the server round trip (about 100ms locally); an optimistic update would make it instant.
 
 ## Sources
 - Vercel Geist: https://vercel.com/geist, https://vercel.com/geist/font, https://vercel.com/design.md

@@ -68,7 +68,7 @@ Proposed: **Overview · Answers · Claims · Fixes · Sources · Settings**
 - Columns: **status badge first**, then statement, models that said it (small chips), mentions count, deciding source.
 - Default filter: "Needs review" (contradicted plus inconclusive with a lean), sorted by how many models repeat it. Most-repeated wrong claims first.
 - Review states: *Open → Accepted / Marked wrong / Ignored*. An ignored claim comes back if a new batch changes its outcome, the way Sentry reopens regressions.
-- Keyboard: `j`/`k` to move, `c` confirm, `x` wrong, `i` ignore, `Enter` opens detail. That's cheap to build and feels Linear-like.
+- Keyboard: `j`/`k` to move, `c` confirm, `x` wrong, `i` ignore, `Enter` opens detail. That's cheap to build and feels Linear-like. *Built: `j`/`k`, `Enter`, `a` accurate, `x` inaccurate, `Esc` closes the panel; ignore is not built.*
 - Group by attribute ("Launch plan price") so disagreements between models show as one row with a "models disagree" badge.
 
 ### 4.4 Claim detail: claim left, evidence right
