@@ -217,22 +217,6 @@ export async function visibilityByModel(projectId: string, batchId?: string) {
   };
 }
 
-/** Share of voice: brand and competitor mention counts in a batch. */
-export async function shareOfVoice(projectId: string, batchId: string | null) {
-  if (!batchId) return [];
-  return db()
-    .select({
-      entity: schema.runMentions.entity,
-      isBrand: schema.runMentions.isBrand,
-      answers: sql<number>`count(distinct ${schema.runMentions.runId})::int`,
-    })
-    .from(schema.runMentions)
-    .innerJoin(schema.runs, eq(schema.runMentions.runId, schema.runs.id))
-    .where(and(eq(schema.runs.projectId, projectId), eq(schema.runs.batchId, batchId)))
-    .groupBy(schema.runMentions.entity, schema.runMentions.isBrand)
-    .orderBy(desc(sql`count(distinct ${schema.runMentions.runId})`));
-}
-
 /** Cost per purpose (answers, extraction, grouping, judging, embeddings). */
 export async function costByPurpose(projectId: string, since?: Date) {
   const rows = await db()

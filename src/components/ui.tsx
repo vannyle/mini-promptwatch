@@ -313,18 +313,6 @@ export function Kpi({
   );
 }
 
-/** Kept for pages that still use a single tile. */
-export function Tile({ title, value, sub, children }: { title: string; value?: ReactNode; sub?: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="rounded-[10px] border border-line p-4">
-      <div className="text-xs font-medium text-muted">{title}</div>
-      {value !== undefined && <div className="mt-1.5 text-[28px] leading-8 font-semibold tabular-nums">{value}</div>}
-      {sub && <div className="mt-1.5 text-xs text-muted">{sub}</div>}
-      {children && <div className="mt-2">{children}</div>}
-    </div>
-  );
-}
-
 /** Segmented control made of links: one selected view, each with a count. */
 export function Segmented({ items, label: aria }: { items: Array<{ href: string; label: string; count?: number; active: boolean }>; label: string }) {
   return (

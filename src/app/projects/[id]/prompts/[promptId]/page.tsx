@@ -105,7 +105,7 @@ async function PromptPage({
           <aside aria-label="Properties" className="space-y-4 lg:sticky lg:top-6 lg:self-start">
             <div className="rounded-[10px] border border-line p-4">
               <div className="mb-3 text-xs font-medium text-muted">{d.model ? modelName(d.model) : "Answer"}</div>
-              <AnswerProperties d={d} project={p} columns={1} />
+              <AnswerProperties d={d} columns={1} />
             </div>
             <Link href={`/projects/${p.id}/prompts?prompt=${promptId}`} className={`${buttonClass("ghost", "sm")} w-full`}>
               Back to the list

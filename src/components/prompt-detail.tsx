@@ -110,7 +110,7 @@ export function ModelTabs({ d, nav }: { d: PromptDetailData; nav: Pick<DetailNav
 }
 
 /** Key–value properties of the selected answer (Linear / Attio style). */
-export function AnswerProperties({ d, columns = 2 }: { d: PromptDetailData; project?: Project; columns?: 1 | 2 }) {
+export function AnswerProperties({ d, columns = 2 }: { d: PromptDetailData; columns?: 1 | 2 }) {
   const r = d.run;
   if (!r) return <p className="text-[13px] text-muted">This model hasn&apos;t answered this prompt yet.</p>;
   const brands = d.mentions;
@@ -366,7 +366,7 @@ export function PromptPeek({ d, project, nav }: { d: PromptDetailData; project: 
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
         <h2 className="text-lg leading-7 font-semibold tracking-[-0.01em]">{d.prompt.text}</h2>
         <ModelTabs d={d} nav={nav} />
-        <AnswerProperties d={d} project={project} />
+        <AnswerProperties d={d} />
         <div className="border-t border-line pt-4">
           <AnswerBody d={d} project={project} />
         </div>
