@@ -17,7 +17,7 @@ import { sumCosts } from "@/lib/cost";
 import { loadProject } from "@/lib/project";
 import { leaderboard } from "@/lib/market";
 import { loadMarket } from "@/lib/market-data";
-import { claimsWithOutcomes, costByPurpose, mentionRateByBatch, modelKey, needsUpdateList, projectScore, visibilityByModel } from "@/lib/queries";
+import { claimsWithOutcomes, costByPurpose, mentionRateByBatch, modelKey, needsUpdateList, projectScore, shownModels, visibilityByModel } from "@/lib/queries";
 import { enabledModels } from "@/pipeline/run-prompts";
 
 type Attention = { tone: "bad" | "warn" | "info"; icon: typeof CircleAlert; text: string; href?: string };
@@ -61,7 +61,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const brandAnswers = modelRows.reduce((s, [, v]) => s + Math.round((v.visibility ?? 0) * v.ok), 0);
   const mentionRate = okAnswers ? brandAnswers / okAnswers : null;
   // Market position: same definitions as the Market page (latest answer per prompt × current model).
-  const market = await loadMarket(p, models.map((m) => modelKey(m.provider, m.model)));
+  const market = await loadMarket(p, await shownModels(p.id, models.map((m) => modelKey(m.provider, m.model))));
   const marketRows = market.now.length && market.competitors.length ? leaderboard(market.now, market.brand, market.competitors) : [];
   const me = marketRows.find((r) => r.isBrand);
   const topRival = marketRows.find((r) => !r.isBrand && r.answers > 0);

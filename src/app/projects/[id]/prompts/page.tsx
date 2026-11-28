@@ -15,7 +15,7 @@ import { plural } from "@/lib/display";
 import { env, parseModelRef, providerConfigured } from "@/env";
 import { coverageHint, GROUP_HELP, GROUP_LABEL } from "@/lib/prompt-suggestions";
 import { isUuid, loadProject } from "@/lib/project";
-import { modelKey } from "@/lib/queries";
+import { modelKey, shownModels } from "@/lib/queries";
 import { failureReason, modelName } from "@/lib/run-errors";
 import { enabledModels } from "@/pipeline/run-prompts";
 
@@ -72,7 +72,7 @@ async function Answers({ params, searchParams }: { params: Promise<{ id: string 
     .where(eq(schema.runs.projectId, p.id))
     .groupBy(schema.runs.provider, schema.runs.model);
 
-  const current = enabledModels().map((m) => modelKey(m.provider, m.model));
+  const current = await shownModels(p.id, enabledModels().map((m) => modelKey(m.provider, m.model)));
   const pastAll = modelStats
     .map((s) => ({ key: modelKey(s.provider, s.model), answers: s.answers, last: new Date(s.last) }))
     .filter((s) => !current.includes(s.key))
@@ -421,7 +421,9 @@ async function Answers({ params, searchParams }: { params: Promise<{ id: string 
                             <td className={`sticky-col sticky left-0 z-10 !whitespace-normal ${compact ? "min-w-40 max-w-[24rem] sm:min-w-72" : "min-w-[22rem] max-w-[560px]"}`}>
                               <PromptRow
                                 text={
-                                  <>
+                                  // A single element, not a fragment: a fragment's children cross the
+                                  // server/client boundary as an unkeyed list and React warns about keys.
+                                  <span>
                                     <Link href={peekHref(pr.id)} scroll={false} className="hover:text-accent-fg">
                                       {pr.text}
                                     </Link>
@@ -430,7 +432,7 @@ async function Answers({ params, searchParams }: { params: Promise<{ id: string 
                                         {GROUP_LABEL[pr.group]}
                                       </span>
                                     )}
-                                  </>
+                                  </span>
                                 }
                                 updateText={pr.text}
                                 updateAction={updatePrompt.bind(null, pr.id)}

@@ -1,4 +1,7 @@
+import { createHash } from "node:crypto";
 import type { Sql, TransactionSql } from "postgres";
+import { excerptPage } from "@/lib/excerpt-page";
+import { chunkText } from "@/lib/text/chunks";
 
 /**
  * A whole-database snapshot as JSON, for the demo data a fresh clone starts with
@@ -38,6 +41,12 @@ export type Snapshot = {
   exportedAt: string;
   /** The last migration applied when the snapshot was taken. */
   migration: string | null;
+  /**
+   * "excerpts": page text was cut to the passages quotes point at (the default for the
+   * public demo: the repo shouldn't carry full copies of other sites' pages); page_chunks
+   * are then rebuilt on import. "full": everything as stored.
+   */
+  pageText?: "excerpts" | "full";
   tables: Record<string, Array<Record<string, unknown>>>;
 };
 
@@ -53,7 +62,7 @@ async function columns(sql: Sql | TransactionSql, table: string): Promise<{ all:
 
 const ident = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
-export async function exportSnapshot(sql: Sql, migration: string | null): Promise<Snapshot> {
+export async function exportSnapshot(sql: Sql, migration: string | null, opts: { excerpts?: boolean } = { excerpts: true }): Promise<Snapshot> {
   const present = (
     await sql<{ table_name: string }[]>`
       select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'`
@@ -72,7 +81,39 @@ export async function exportSnapshot(sql: Sql, migration: string | null): Promis
     );
     tables[table] = row.rows ?? [];
   }
-  return { version: 1, exportedAt: new Date().toISOString(), migration, tables };
+  if (opts.excerpts) excerptPages(tables);
+  return { version: 1, exportedAt: new Date().toISOString(), migration, pageText: opts.excerpts ? "excerpts" : "full", tables };
+}
+
+/**
+ * Cuts every page's text to the lines its evidence quotes point at, moves the quote offsets
+ * with them (so each quote still equals text.slice(start, end)), and drops page_chunks, which
+ * point into the old text; importSnapshot rebuilds them. A page no quote points at keeps its
+ * title and metadata but no text.
+ */
+function excerptPages(tables: Snapshot["tables"]) {
+  const quotesByPage = new Map<string, Array<Record<string, unknown>>>();
+  for (const q of tables.evidence_quotes ?? []) {
+    const list = quotesByPage.get(q.page_id as string) ?? [];
+    list.push(q);
+    quotesByPage.set(q.page_id as string, list);
+  }
+  for (const page of tables.pages ?? []) {
+    const qs = quotesByPage.get(page.id as string) ?? [];
+    const r = excerptPage(
+      (page.text as string | null) ?? "",
+      qs.map((q) => ({ id: q.id as string, start: q.start_offset as number, end: q.end_offset as number })),
+    );
+    page.text = r.text || null;
+    page.text_hash = r.text ? createHash("sha256").update(r.text).digest("hex") : null;
+    page.etag = null;
+    for (const m of r.quotes) {
+      const q = qs.find((x) => x.id === m.id)!;
+      q.start_offset = m.start;
+      q.end_offset = m.end;
+    }
+  }
+  tables.page_chunks = [];
 }
 
 /** Rows per insert; a page's text can be large, so batches stay small. */
@@ -100,6 +141,19 @@ export async function importSnapshot(sql: Sql, snap: Snapshot): Promise<Record<s
           JSON.stringify(rows.slice(i, i + BATCH)),
         ]);
       }
+    }
+    // An excerpted snapshot ships no chunks: rebuild them from the (cut) page text.
+    if (!(snap.tables.page_chunks ?? []).length) {
+      const pages = await tx<{ id: string; text: string | null }[]>`select id, text from pages where text is not null`;
+      const chunks = pages.flatMap((p) =>
+        chunkText(p.text!).map((c) => ({ page_id: p.id, idx: c.idx, text: c.text, start_offset: c.start, end_offset: c.end })),
+      );
+      for (let i = 0; i < chunks.length; i += BATCH)
+        await tx.unsafe(
+          `insert into page_chunks (page_id, idx, text, start_offset, end_offset) select page_id, idx, text, start_offset, end_offset from json_populate_recordset(null::page_chunks, $1::text::json)`,
+          [JSON.stringify(chunks.slice(i, i + BATCH))],
+        );
+      counts.page_chunks = chunks.length;
     }
   });
   return counts;

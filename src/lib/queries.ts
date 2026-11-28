@@ -274,3 +274,18 @@ export async function mentionRateByBatch(projectId: string, limit = 12) {
     .map((r) => ({ ...r, rate: r.ok ? r.brand / r.ok : null }))
     .filter((r) => r.rate !== null);
 }
+
+/**
+ * The models whose answers the Overview, Answers and Market show as "current": the answer
+ * models configured in .env, as long as at least one of them has answered in this project.
+ * Otherwise (a fresh clone with the demo data and no keys, or keys for other providers
+ * only) the models that did answer, so the existing results stay visible.
+ */
+export async function shownModels(projectId: string, configured: string[]): Promise<string[]> {
+  const rows = await db()
+    .selectDistinct({ provider: schema.runs.provider, model: schema.runs.model })
+    .from(schema.runs)
+    .where(and(eq(schema.runs.projectId, projectId), eq(schema.runs.status, "ok")));
+  const answered = rows.map((r) => modelKey(r.provider, r.model));
+  return configured.some((m) => answered.includes(m)) || !answered.length ? configured : answered.sort();
+}

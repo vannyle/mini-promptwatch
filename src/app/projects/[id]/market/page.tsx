@@ -6,7 +6,7 @@ import { type BrandRow, change, heatmap, leaderboard, shareByModel } from "@/lib
 import { loadMarket } from "@/lib/market-data";
 import { loadProject } from "@/lib/project";
 import { SiteLogo } from "@/components/brand";
-import { modelKey } from "@/lib/queries";
+import { modelKey, shownModels } from "@/lib/queries";
 import { modelName } from "@/lib/run-errors";
 import { enabledModels } from "@/pipeline/run-prompts";
 
@@ -34,7 +34,7 @@ async function Market({ params, searchParams }: { params: Promise<{ id: string }
   const sp = await searchParams;
   const base = `/projects/${p.id}/market`;
   const lostOnly = sp.view === "lost";
-  const current = enabledModels().map((m) => modelKey(m.provider, m.model));
+  const current = await shownModels(p.id, enabledModels().map((m) => modelKey(m.provider, m.model)));
   const extra = typeof sp.models === "string" ? sp.models.split(",").filter(Boolean) : [];
   const models = [...current, ...extra.filter((m) => !current.includes(m))];
   const data = await loadMarket(p, models);

@@ -9,7 +9,7 @@ import { buttonClass } from "@/components/button-class";
 import { SubmitButton } from "@/components/client";
 import { ago, Badge, Dot, label, Mono, OUTCOME_FILL, OutcomeBadge, shortUrl, usd, when } from "@/components/ui";
 import { brandEntity, competitorEntities } from "@/lib/mentions";
-import { claimsWithOutcomes, modelKey } from "@/lib/queries";
+import { claimsWithOutcomes, modelKey, shownModels } from "@/lib/queries";
 import { failureReason, modelName } from "@/lib/run-errors";
 import { enabledModels } from "@/pipeline/run-prompts";
 
@@ -45,7 +45,7 @@ export async function loadPromptDetail(project: Project, promptId: string, selec
         .where(inArray(schema.runMentions.runId, runs.map((r) => r.id)))
     : [];
   const mentionsOf = (runId: string) => brandRuns.filter((m) => m.runId === runId).sort((a, b) => a.firstOffset - b.firstOffset);
-  const current = enabledModels().map((m) => modelKey(m.provider, m.model));
+  const current = await shownModels(project.id, enabledModels().map((m) => modelKey(m.provider, m.model)));
   const withRuns = [...new Set(runs.map((r) => modelKey(r.provider, r.model)))];
   const models = [...current, ...withRuns.filter((m) => !current.includes(m))];
   const latest = new Map<string, Run>();

@@ -238,16 +238,32 @@ d("pipeline (fake model, local site)", () => {
     const postgres = (await import("postgres")).default;
     const client = postgres(url!, { max: 1, onnotice: () => {} });
     try {
-      const before = await exportSnapshot(client, "test");
+      // Full text: an exact round trip.
+      const before = await exportSnapshot(client, "test", { excerpts: false });
       expect(before.tables.runs.length).toBeGreaterThan(0);
       expect(before.tables.page_chunks[0]).not.toHaveProperty("tsv");
       await client.unsafe("truncate projects, llm_calls, site_icons cascade");
       await importSnapshot(client, before);
-      const after = await exportSnapshot(client, "test");
+      const after = await exportSnapshot(client, "test", { excerpts: false });
       expect(after.tables).toEqual(before.tables);
       // The generated search vectors are rebuilt, so evidence search still works after a load.
       const [{ n }] = await client<{ n: number }[]>`select count(*)::int as n from page_chunks where tsv is not null`;
       expect(n).toBe(before.tables.page_chunks.length);
+
+      // Excerpts (the default for the shipped demo): page text is cut to the quoted lines, every
+      // quote still equals its slice of the stored text, and chunks are rebuilt on import.
+      const cut = await exportSnapshot(client, "test");
+      expect(cut.pageText).toBe("excerpts");
+      expect(cut.tables.page_chunks).toEqual([]);
+      await client.unsafe("truncate projects, llm_calls, site_icons cascade");
+      const counts = await importSnapshot(client, cut);
+      expect(counts.page_chunks).toBeGreaterThan(0);
+      const [{ bad }] = await client<{ bad: number }[]>`
+        select count(*)::int as bad from evidence_quotes q join pages p on p.id = q.page_id
+        where substr(p.text, q.start_offset + 1, q.end_offset - q.start_offset) <> q.quote`;
+      expect(bad).toBe(0);
+      const [{ quotes }] = await client<{ quotes: number }[]>`select count(*)::int as quotes from evidence_quotes`;
+      expect(quotes).toBe(before.tables.evidence_quotes.length);
     } finally {
       await client.end();
     }
