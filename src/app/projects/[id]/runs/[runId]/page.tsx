@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { db, schema } from "@/db/client";
-import { A, Badge, Empty, Ext, Highlighted, Mono, OutcomeBadge, PageHeader, Section, usd, when, type Highlight } from "@/components/ui";
+import { A, Badge, Empty, Ext, Highlighted, ModelLabel, OutcomeBadge, PageHeader, Section, type Highlight, usd, when } from "@/components/ui";
 import { brandEntity, competitorEntities, findAliasRanges } from "@/lib/mentions";
 import { isUuid, loadProject } from "@/lib/project";
 import { claimsWithOutcomes } from "@/lib/queries";
@@ -49,9 +49,7 @@ async function RunView({ params }: { params: Promise<{ id: string; runId: string
           title={run.promptText}
           description={
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <Mono>
-                {run.provider}:{run.model}
-              </Mono>
+              <ModelLabel model={`${run.provider}:${run.model}`} />
               <Badge kind={run.status} />
               <span>{when(run.createdAt)}</span>
               {run.latencyMs !== null && <span>· {(run.latencyMs / 1000).toFixed(1)}s</span>}

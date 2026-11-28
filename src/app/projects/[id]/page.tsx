@@ -9,7 +9,8 @@ import { ProviderNotice } from "@/components/provider-notice";
 import { RunMenu } from "@/components/run-menu";
 import { NeedsUpdateList } from "@/components/needs-update-list";
 import { groupByPage, pagesAndFacts } from "@/lib/needs-update-groups";
-import { A, ago, Delta, Empty, Kpi, KpiStrip, label, Meter, Mono, OutcomeBar, PageHeader, pct, Section, Sparkline, usd } from "@/components/ui";
+import { A, ago, Delta, Empty, Kpi, KpiStrip, label, Meter, ModelLabel, Mono, OutcomeBar, PageHeader, pct, Section, Sparkline, usd } from "@/components/ui";
+import { modelName } from "@/lib/run-errors";
 import { buttonClass } from "@/components/button-class";
 import { sumCosts } from "@/lib/cost";
 import { loadProject } from "@/lib/project";
@@ -105,7 +106,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
     });
   for (const [m, v] of modelRows)
     if (v.ok < v.total)
-      attention.push({ tone: "warn", icon: TriangleAlert, text: `${m}: ${v.total - v.ok} of ${v.total} answers failed in the last run`, href: `${base}/prompts` });
+      attention.push({ tone: "warn", icon: TriangleAlert, text: `${modelName(m)}: ${v.total - v.ok} of ${v.total} answers failed in the last run`, href: `${base}/prompts` });
   if (toReview - conflicting > 0)
     attention.push({
       tone: "info",
@@ -215,13 +216,13 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         {modelRows.length === 0 ? (
           <Empty title="Nothing to measure yet">Visibility appears after the first run.</Empty>
         ) : (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="table-card">
               <table className="table">
                 <thead>
                   <tr>
                     <th>Model</th>
-                    <th className="w-2/5">Mentions {p.name}</th>
+                    <th className="hidden w-2/5 sm:table-cell">Mentions {p.name}</th>
                     <th className="text-right">Rate</th>
                     <th className="text-right">Answers</th>
                   </tr>
@@ -230,10 +231,10 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
                   {modelRows.map(([m, v]) => (
                     <tr key={m}>
                       <td className="whitespace-nowrap">
-                        <Mono>{m}</Mono>
+                        <ModelLabel model={m} />
                       </td>
-                      <td>
-                        <Meter value={v.visibility} label={`${m} mention rate`} />
+                      <td className="hidden sm:table-cell">
+                        <Meter value={v.visibility} label={`${modelName(m)} mention rate`} highlight />
                       </td>
                       <td className="text-right">{pct(v.visibility)}</td>
                       <td className="text-right text-muted">
@@ -304,7 +305,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
                 <thead>
                   <tr>
                     <th>Model</th>
-                    <th className="w-2/5">Claim mentions confirmed</th>
+                    <th className="hidden w-2/5 sm:table-cell">Claim mentions confirmed</th>
                     <th className="text-right">Accuracy</th>
                     <th className="text-right" title="Confirmed ÷ (confirmed + conflicting)">
                       Of checkable
@@ -316,10 +317,10 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
                   {Object.entries(sc.byModel).map(([m, s]) => (
                     <tr key={m}>
                       <td className="whitespace-nowrap">
-                        <Mono>{m}</Mono>
+                        <ModelLabel model={m} />
                       </td>
-                      <td>
-                        <Meter value={s.accuracy} label={`${m} accuracy`} />
+                      <td className="hidden sm:table-cell">
+                        <Meter value={s.accuracy} label={`${modelName(m)} accuracy`} />
                       </td>
                       <td className="text-right">{pct(s.accuracy)}</td>
                       <td className="text-right text-muted">{pct(s.verifiableAccuracy)}</td>

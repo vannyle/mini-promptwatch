@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui";
 import { env, parseModelRef, providerConfigured } from "@/env";
 import { modelName } from "@/lib/run-errors";
 
-/** Focused creation form (reference app keeps project creation on its own narrow page). */
+/** Focused creation form on its own narrow page. */
 async function NewProject() {
   await connection();
   // E2E_FAKE_AUTOFILL=1 answers with a fixed suggestion and needs no key (smoke test).

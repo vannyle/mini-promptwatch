@@ -38,6 +38,8 @@ export function SubmitButton({
   size = "md",
   confirm,
   title,
+  pressed,
+  ariaLabel,
 }: {
   children: ReactNode;
   pendingText?: string;
@@ -46,6 +48,9 @@ export function SubmitButton({
   size?: "sm" | "md";
   confirm?: string;
   title?: string;
+  /** For toggle buttons: sets aria-pressed. */
+  pressed?: boolean;
+  ariaLabel?: string;
 }) {
   const { pending } = useFormStatus();
   return (
@@ -53,6 +58,8 @@ export function SubmitButton({
       type="submit"
       disabled={pending}
       title={title}
+      aria-pressed={pressed}
+      aria-label={ariaLabel}
       onClick={(e) => {
         if (confirm && !window.confirm(confirm)) e.preventDefault();
       }}
@@ -336,7 +343,7 @@ export type ShellProject = { id: string; name: string; websiteUrl: string };
 
 type NavEntry = { path: string; name: string; icon: typeof LayoutDashboard; also?: string[] };
 
-/** Project navigation in groups, like reference app: what the models say, then the fact-check. */
+/** Project navigation in groups: what the models say, then the fact-check. */
 const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
   {
     label: "Visibility",
@@ -622,7 +629,7 @@ export type DirectoryProject = {
   lastRun: string | null;
 };
 
-/** The project directory: a search box and one card per project (reference app pattern). */
+/** The project directory: a search box and one card per project. */
 export function ProjectDirectory({ projects }: { projects: DirectoryProject[] }) {
   const [q, setQ] = useState("");
   const shown = projects.filter((p) => `${p.name} ${p.site}`.toLowerCase().includes(q.trim().toLowerCase()));

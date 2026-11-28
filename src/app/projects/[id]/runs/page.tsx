@@ -1,7 +1,8 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { Suspense } from "react";
 import { db, schema } from "@/db/client";
-import { A, Badge, Empty, PageHeader, Section, usd, when } from "@/components/ui";
+import { A, Badge, Empty, ModelLabel, PageHeader, Section, usd, when } from "@/components/ui";
+import { plural } from "@/lib/display";
 import { isUuid, loadProject } from "@/lib/project";
 import { modelKey } from "@/lib/queries";
 
@@ -81,7 +82,9 @@ async function Runs({ params, searchParams }: { params: Promise<{ id: string }>;
               <tr>
                 <th>Prompt</th>
                 {models.map((m) => (
-                  <th key={m}>{m}</th>
+                  <th key={m}>
+                    <ModelLabel model={m} />
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -114,7 +117,7 @@ async function Runs({ params, searchParams }: { params: Promise<{ id: string }>;
                         </A>
                         {r.status === "ok" && (
                           <div className="text-xs text-muted">
-                            {c.claims} claim(s) · {r.citations.length} citation(s)
+                            {plural(c.claims, "claim")} · {plural(r.citations.length, "citation")}
                             {r.latencyMs ? ` · ${(r.latencyMs / 1000).toFixed(1)}s` : ""}
                           </div>
                         )}

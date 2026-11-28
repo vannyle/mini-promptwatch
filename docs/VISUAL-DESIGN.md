@@ -47,22 +47,22 @@ Companion to [UX-RESEARCH.md](UX-RESEARCH.md), which covers structure and workfl
 
 Common to all of them: a sidebar or rail for navigation, one accent colour, 13–14px UI text, tables as the main surface, detail in a panel or drawer, and a command palette.
 
-## 2c. What we took from reference app
+## 2c. Dashboard patterns used
 
+Common patterns from shadcn-style SaaS dashboards (neutral OKLCH tokens, Lucide icons), and what we did with each:
 
-| reference app pattern | Here |
+| Pattern | Here |
 |---|---|
-| Projects directory: eyebrow, large title, one line of description, **New project** on the right, a search box, then one card per project (icon tile, name, domain with a globe icon, a footer row above a divider). | Projects page rebuilt the same way, with a short "How it works" strip below a divider. The search box appears from four projects. |
-| Project creation is its own focused, narrow page (max-w-xl): label, input, description; a footer above a rule with a hint on the left and **Create project →** on the right. | `/projects/new`. The inline form and the model list are gone from the Projects page. |
+| Projects directory: eyebrow, large title, one line of description, **New project** on the right, a search box, then one card per project (icon tile, name, domain with a globe icon, a footer row above a divider). | Projects page built this way, with a short "How it works" strip below a divider. The search box appears from four projects. |
+| Project creation on its own focused, narrow page: label, input, description; a footer above a rule with a hint on the left and **Create project →** on the right. | `/projects/new`, with **Fill with AI** next to the website field. |
 | Page header: back link, then a website line (globe + host), title, one description line, actions on the right. | `PageHeader` takes `back`, `site` and `eyebrow`; every project page shows the site line, and detail pages use the back link. |
-| "Quiet section dividers"; dashboard tiles may use 10px corners and a hairline border instead. | `Section divider` puts a rule above page-level sections; the KPI strip and lists keep their hairline cards. |
-| Sidebar: **Back to projects** row, then grouped navigation with small group labels; Settings and utilities in the footer. | Project sidebar: "All projects", then **Visibility** (Overview, Answers) and **Fact-check** (Claims, Fixes, Sources); Settings and the theme switch at the bottom. |
+| Quiet section dividers; dashboard tiles with 10px corners and a hairline border. | `Section divider` puts a rule above page-level sections; the KPI strip and lists keep their hairline cards. |
+| Sidebar: a back row, then grouped navigation with small group labels; Settings and utilities in the footer. | Project sidebar: "All projects", then **Visibility** (Overview, Answers, Market) and **Fact-check** (Claims, Needs update, Sources); Settings and the theme switch at the bottom. |
 | Theme menu: Light / Dark / System, saved per browser, applied before paint. | Theme switch in the sidebar footer (and in the phone menu); a pre-paint script applies the saved choice. |
 | Tables: muted header surface with normal-weight muted labels, hover tint, the table inside the card's rounded border. | `.table` header uses the panel tint; tables sit in `.table-card`. |
-| Settings lists: one row per capability with a status dot, title, description and state. | New **Models** page uses that row for answer and fact-check models. |
-| "Overview answers what is configured, what needs attention, what has recent evidence, and the next useful action." | Already our Overview order; kept. |
+| Settings lists: one row per capability with a status dot, title, description and state. | The **Models** page uses that row for answer and fact-check models. |
 
-Not taken: reference app's 4px control radius (we keep 6px, closer to Vercel/Linear), its pixel-icon set (brand-specific), Inter (we keep Geist), sticky table headers and table pagination (lists here are short).
+Not taken: a 4px control radius (we keep 6px, closer to Vercel/Linear), Inter (we keep Geist), sticky table headers and table pagination (lists here are short).
 
 ## 3. Spec for this app
 

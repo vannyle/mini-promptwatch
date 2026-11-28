@@ -4,7 +4,8 @@ import Link from "next/link";
 import { db, schema } from "@/db/client";
 import { buttonClass } from "@/components/button-class";
 import { MarkButtons } from "@/components/mark-buttons";
-import { Badge, Ext, label, OutcomeBadge, shortUrl } from "@/components/ui";
+import { Badge, label, OutcomeBadge, PageRef } from "@/components/ui";
+import { plural, verdictReason } from "@/lib/display";
 import type { ClaimRow } from "@/lib/queries";
 import { latestChecks } from "@/pipeline/judge-claims";
 
@@ -21,6 +22,13 @@ export async function ClaimPanel({ projectId, rows, closeHref }: { projectId: st
         .from(schema.evidenceQuotes)
         .innerJoin(schema.pages, eq(schema.evidenceQuotes.pageId, schema.pages.id))
         .where(eq(schema.evidenceQuotes.checkId, check.id))
+    : [];
+  const verdicts = check
+    ? await db()
+        .select({ verdict: schema.sourceVerdicts.verdict, isBrand: schema.pages.isBrand, pageType: schema.pages.pageType })
+        .from(schema.sourceVerdicts)
+        .innerJoin(schema.pages, eq(schema.sourceVerdicts.pageId, schema.pages.id))
+        .where(eq(schema.sourceVerdicts.checkId, check.id))
     : [];
   const sorted = quotes
     .sort(
@@ -53,7 +61,7 @@ export async function ClaimPanel({ projectId, rows, closeHref }: { projectId: st
           {check ? (
             <>
               <OutcomeBadge outcome={check.outcome} leaning={check.leaning} inconsistent={check.brandInconsistent} />
-              <p className="text-[13px] text-muted">{check.explanation}</p>
+              <p className="text-[13px] text-muted">{verdictReason(check.explanation, verdicts)}</p>
             </>
           ) : (
             <Badge kind="pending">Not checked</Badge>
@@ -68,7 +76,7 @@ export async function ClaimPanel({ projectId, rows, closeHref }: { projectId: st
                 <div className="text-[13px]">{c.canonicalText}</div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs text-muted">
-                    {c.polarity === "affirms" ? "Affirms" : "Denies"} · {c.mentions} mention{c.mentions === 1 ? "" : "s"}
+                    {c.polarity === "affirms" ? "Affirms" : "Denies"} · {plural(c.mentions, "mention")}
                   </span>
                   <MarkButtons c={c} />
                 </div>
@@ -89,9 +97,7 @@ export async function ClaimPanel({ projectId, rows, closeHref }: { projectId: st
                     {page.id === check?.decidingPageId && <Badge kind="pending" dot={false}>deciding page</Badge>}
                   </div>
                   <blockquote>&ldquo;{q.quote}&rdquo;</blockquote>
-                  <div className="truncate font-mono text-xs text-muted">
-                    <Ext href={page.finalUrl ?? page.url}>{shortUrl(page.finalUrl ?? page.url)}</Ext>
-                  </div>
+                  <PageRef url={page.finalUrl ?? page.url} title={page.title} type={page.pageType} className="text-xs" />
                 </li>
               ))}
             </ul>

@@ -1,5 +1,6 @@
 import { CircleCheck, Wrench } from "lucide-react";
-import { A, Empty, Ext, label } from "@/components/ui";
+import { plural } from "@/lib/display";
+import { A, Empty, label, PageRef } from "@/components/ui";
 import type { PageToUpdate } from "@/lib/needs-update-groups";
 
 /**
@@ -50,12 +51,15 @@ export function NeedsUpdateList({ projectId, pages, limit }: { projectId: string
                       <span className="text-muted">Wrong fact: </span>
                       <A href={`${base}/claims/${f.propositionId}`}>{f.statement}</A>
                       <div className="text-muted">
-                        {f.mentions} mention{f.mentions === 1 ? "" : "s"} · {f.reason}
+                        {plural(f.mentions, "mention")} · {f.reason}
                       </div>
                     </div>
                     {f.authoritativeQuote && (
                       <div>
-                        <div className="text-xs text-muted">Deciding page {f.authoritativeUrl ? <Ext href={f.authoritativeUrl} /> : ""} says</div>
+                        <div className="flex min-w-0 items-center gap-1 text-xs text-muted">
+                          <span className="shrink-0">Deciding page</span>
+                          {f.authoritativeUrl && <PageRef url={f.authoritativeUrl} className="text-xs" />}
+                        </div>
                         <blockquote className="mt-1 rounded-md border-l-2 border-ok bg-ok-bg/50 px-3 py-2">&ldquo;{f.authoritativeQuote}&rdquo;</blockquote>
                       </div>
                     )}

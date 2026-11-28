@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { ClaimPanel } from "@/components/claim-panel";
 import { TriageKeys } from "@/components/client";
 import { MarkButtons } from "@/components/mark-buttons";
-import { A, Empty, label, OutcomeBadge, PageHeader, Segmented } from "@/components/ui";
+import { A, Empty, label, ModelLabel, OutcomeBadge, PageHeader, Segmented } from "@/components/ui";
 import { isUuid, loadProject } from "@/lib/project";
 import { claimsWithOutcomes, type ClaimRow } from "@/lib/queries";
 
@@ -118,11 +118,11 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>Status</th>
+                      <th className="hidden sm:table-cell">Status</th>
                       <th>Claim</th>
-                      {!openRows.length && <th>Said by</th>}
-                      <th className="text-right">Mentions</th>
-                      <th>Your mark</th>
+                      {!openRows.length && <th className="hidden md:table-cell">Said by</th>}
+                      <th className="hidden text-right sm:table-cell">Mentions</th>
+                      <th className="text-right">Your mark</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -140,10 +140,14 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
                             isOpen ? "[&>td]:bg-selected" : ""
                           }`}
                         >
-                          <td className="whitespace-nowrap align-top !pt-2.5">
+                          <td className="hidden whitespace-nowrap align-top !pt-2.5 sm:table-cell">
                             <OutcomeBadge outcome={c.outcome} leaning={c.leaning} inconsistent={c.brandInconsistent} />
                           </td>
-                          <td className="min-w-64 align-top">
+                          <td className="align-top sm:min-w-64">
+                            {/* On phones the status column folds into the claim cell. */}
+                            <div className="mb-1 sm:hidden">
+                              <OutcomeBadge outcome={c.outcome} leaning={c.leaning} inconsistent={c.brandInconsistent} />
+                            </div>
                             <A href={href} scroll={false} className="font-medium">
                               {c.canonicalText}
                             </A>
@@ -159,22 +163,22 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
                             {c.checkError && <div className="mt-0.5 text-xs text-warn-fg">{c.checkError}</div>}
                           </td>
                           {!openRows.length && (
-                            <td className="align-top">
+                            <td className="hidden align-top md:table-cell">
                               <div className="flex flex-wrap gap-1">
                                 {Object.entries(c.byModel)
                                   .sort((a, b) => b[1] - a[1])
                                   .map(([m, n]) => (
-                                    <span key={m} className="whitespace-nowrap rounded-md bg-hover px-1.5 font-mono text-[11.5px] leading-5 text-muted" title={m}>
-                                      {m.split(":")[1] ?? m}
-                                      {n > 1 ? ` ×${n}` : ""}
+                                    <span key={m} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-hover px-1.5 text-xs leading-5 text-muted">
+                                      <ModelLabel model={m} />
+                                      {n > 1 && <span className="tabular-nums">×{n}</span>}
                                     </span>
                                   ))}
                               </div>
                             </td>
                           )}
-                          <td className="text-right align-top">{c.mentions}</td>
-                          <td className="align-top">
-                            <MarkButtons c={c} showKeys={!openRows.length} />
+                          <td className="hidden text-right align-top sm:table-cell">{c.mentions}</td>
+                          <td className="text-right align-top">
+                            <MarkButtons c={c} compact />
                           </td>
                         </tr>
                       );

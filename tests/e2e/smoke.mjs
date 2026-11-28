@@ -28,7 +28,8 @@ try {
   await page.getByRole("region", { name: "Suggested prompts" }).waitFor();
   await page.getByRole("button", { name: /^Add \d+ prompts?$/ }).click();
   await page.waitForURL(/\/prompts$/);
-  await page.getByText("What is the best example widgets for a startup?").first().waitFor();
+  // The phone card list and the desktop grid both render the prompt; wait for the visible one.
+  await page.getByText("What is the best example widgets for a startup?").locator("visible=true").first().waitFor();
   console.log("✓ suggested prompts added and listed");
 
   const projectUrl = page.url().replace(/\/prompts.*$/, "");

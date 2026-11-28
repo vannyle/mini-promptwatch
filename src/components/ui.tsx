@@ -1,3 +1,5 @@
+import { hostOf, pageName, providerName, providerOf } from "@/lib/display";
+import { modelName } from "@/lib/run-errors";
 import { resolveHighlights, type HighlightRange } from "@/lib/text/highlights";
 import { ArrowLeft, Globe, Inbox, type LucideIcon } from "lucide-react";
 import Link from "next/link";
@@ -216,7 +218,7 @@ export function Delta({ now, before, betterWhenUp = true }: { now: number | null
 }
 
 /**
- * The one header every page starts with (reference app pattern): an optional link back to the list,
+ * The one header every page starts with: an optional link back to the list,
  * an optional context line (the website, or an eyebrow), the title, one line of description,
  * and the page actions on the right.
  */
@@ -371,6 +373,74 @@ export function Ext({ href, children }: { href: string; children?: ReactNode }) 
     <a href={href} target="_blank" rel="noreferrer noopener" className="break-all hover:text-accent-fg hover:underline hover:underline-offset-2">
       {children ?? shortUrl(href)}
     </a>
+  );
+}
+
+/**
+ * A model as people read it: a small provider tile, the friendly name, and the raw ID in a
+ * tooltip. Raw IDs in mono appear only on the Models page.
+ */
+export function ModelLabel({ model, className = "" }: { model: string; className?: string }) {
+  const provider = providerOf(model);
+  return (
+    <span title={model} className={`inline-flex min-w-0 items-center gap-1.5 align-middle ${className}`}>
+      <span
+        aria-hidden
+        className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-selected text-[9.5px] font-semibold uppercase leading-none text-muted"
+      >
+        {(provider || model).charAt(0)}
+      </span>
+      <span className="truncate">{modelName(model)}</span>
+      {provider && <span className="sr-only"> ({providerName(provider)})</span>}
+    </span>
+  );
+}
+
+/**
+ * A page named the way people read it: its title (or last path segment), the host in muted
+ * text, on one line with an ellipsis, the full URL in a tooltip. Opens the page in a new tab
+ * unless `href` points somewhere in the app.
+ */
+export function PageRef({
+  url,
+  title,
+  type,
+  href,
+  className = "",
+}: {
+  url: string;
+  title?: string | null;
+  type?: string | null;
+  href?: string;
+  className?: string;
+}) {
+  const name = pageName(url, title);
+  const host = hostOf(url);
+  const inner = (
+    <>
+      <span className="truncate font-medium text-foreground">{name}</span>
+      {name !== host && <span className="shrink-0 text-muted">{host}</span>}
+    </>
+  );
+  return (
+    <span className={`inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle ${className}`}>
+      {href ? (
+        <Link href={href} title={url} className="inline-flex min-w-0 items-baseline gap-1.5 hover:underline hover:underline-offset-2">
+          {inner}
+        </Link>
+      ) : (
+        <a
+          href={url}
+          title={url}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="inline-flex min-w-0 items-baseline gap-1.5 hover:underline hover:underline-offset-2"
+        >
+          {inner}
+        </a>
+      )}
+      {type && <span className="shrink-0 rounded-md bg-hover px-1.5 text-xs font-normal text-muted">{label(type)}</span>}
+    </span>
   );
 }
 

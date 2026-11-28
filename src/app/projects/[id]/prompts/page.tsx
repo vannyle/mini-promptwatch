@@ -10,7 +10,8 @@ import { loadPromptDetail, PromptPeek } from "@/components/prompt-detail";
 import { ProviderNotice } from "@/components/provider-notice";
 import { RunMenu } from "@/components/run-menu";
 import { SuggestPanel } from "@/components/suggest-panel";
-import { ago, Badge, Dot, Meter, PageHeader, pct, shortUrl } from "@/components/ui";
+import { ago, Badge, Dot, Meter, ModelLabel, PageHeader, pct, shortUrl } from "@/components/ui";
+import { plural } from "@/lib/display";
 import { env, parseModelRef, providerConfigured } from "@/env";
 import { coverageHint, GROUP_HELP, GROUP_LABEL } from "@/lib/prompt-suggestions";
 import { isUuid, loadProject } from "@/lib/project";
@@ -336,7 +337,45 @@ async function Answers({ params, searchParams }: { params: Promise<{ id: string 
                   ))}
                 </ul>
               ) : (
-                <div className="table-card">
+                <>
+                {/* Phones: one card per prompt with a line per model, instead of a sideways-scrolling grid. */}
+                <ul className="space-y-3 sm:hidden">
+                  {prompts.map((pr) => (
+                    <li key={pr.id} className="space-y-2.5 rounded-[10px] border border-line p-3">
+                      <div className="space-y-1">
+                        <Link href={pageHref(pr.id)} className="text-[14px] font-medium leading-5 hover:text-accent-fg">
+                          {pr.text}
+                        </Link>
+                        {pr.group && <div className="text-xs text-muted">{GROUP_LABEL[pr.group]}</div>}
+                      </div>
+                      <ul className="divide-y divide-line border-t border-line">
+                        {current.map((m) => {
+                          const c = cell(pr.id, m);
+                          return (
+                            <li key={m} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+                              <ModelLabel model={m} className="min-w-0" />
+                              {!c ? (
+                                <span className="text-xs text-subtle">Not run</span>
+                              ) : c.status === "error" ? (
+                                <Link href={`/projects/${p.id}/runs/${c.id}`} title={c.error ?? ""}>
+                                  <Badge kind="error">{failureReason(c.error)}</Badge>
+                                </Link>
+                              ) : c.status === "ok" ? (
+                                <Link href={`/projects/${p.id}/runs/${c.id}`} className="flex shrink-0 items-center gap-2">
+                                  <span className="text-xs tabular-nums text-muted">{plural(c.claims, "claim")}</span>
+                                  {c.brand ? <Badge kind="ok">Mentioned</Badge> : <Badge kind="pending" dot={false}>Not mentioned</Badge>}
+                                </Link>
+                              ) : (
+                                <span className="text-xs text-muted">Running…</span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+                <div className="table-card hidden sm:block">
                   <table className="table">
                     <thead>
                       <tr className="[&>th]:align-middle">
@@ -454,6 +493,7 @@ async function Answers({ params, searchParams }: { params: Promise<{ id: string 
                     </tfoot>
                   </table>
                 </div>
+                </>
               )}
 
               {detail && (
@@ -547,8 +587,8 @@ function CellView({ c, projectId, promptId, model, past = false }: { c: Cell | u
       <Link href={`/projects/${projectId}/runs/${c.id}`} className="space-y-0.5 hover:opacity-80">
         {c.brand ? <Badge kind="ok">Mentioned</Badge> : <Badge kind="pending" dot={false}>Not mentioned</Badge>}
         <div className="text-xs whitespace-nowrap text-muted tabular-nums">
-          {c.claims} claim{c.claims === 1 ? "" : "s"}
-          {c.citations > 0 && ` · ${c.citations} citation${c.citations === 1 ? "" : "s"}`}
+          {plural(c.claims, "claim")}
+          {c.citations > 0 && ` · ${plural(c.citations, "citation")}`}
         </div>
       </Link>
       {retry("Run again", false)}

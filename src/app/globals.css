@@ -258,7 +258,7 @@ summary {
   .table td:last-child {
     padding-right: 1rem;
   }
-  /* Tables sit in a hairline card, like reference app: the card clips the header surface and corners. */
+  /* Tables sit in a hairline card: the card clips the header surface and corners. */
   .table-card {
     overflow-x: auto;
     max-width: 100%;

@@ -6,7 +6,8 @@ import { db, schema } from "@/db/client";
 import { runStep } from "@/app/actions";
 import { SubmitButton } from "@/components/client";
 import { MarkButtons } from "@/components/mark-buttons";
-import { A, Badge, day, Empty, Ext, label, Mono, OutcomeBadge, PageHeader, Section, Segmented, textFragmentUrl, usd, when } from "@/components/ui";
+import { A, ago, Badge, day, Empty, label, ModelLabel, Mono, OutcomeBadge, PageHeader, PageRef, Section, Segmented, textFragmentUrl, usd, when } from "@/components/ui";
+import { plainExcerpt, plural, verdictReason } from "@/lib/display";
 import { isUuid, loadProject } from "@/lib/project";
 import { claimsWithOutcomes } from "@/lib/queries";
 import { invertOutcome } from "@/lib/verdict";
@@ -73,6 +74,15 @@ async function ClaimDetail({
   const base = `/projects/${p.id}/claims/${prop.id}`;
 
   const quotePages = shownVerdicts.filter(({ page }) => quotes.some((q) => q.pageId === page.id));
+  // The verdict in one plain sentence plus the pages that carry it, deciding page first. The
+  // stored explanation is kept when it gives a rule's reason (e.g. a higher tier that covers the
+  // topic but doesn't settle it), since that is the useful part there.
+  const decidedPages = sortedVerdicts.filter(({ v }) => v.verdict !== "nothing_relevant");
+  const keyPages = (decidedPages.some(({ page }) => page.isBrand) ? decidedPages.filter(({ page }) => page.isBrand) : decidedPages).slice(0, 5);
+  const verdictText = verdictReason(
+    check?.explanation,
+    sortedVerdicts.map(({ page, v }) => ({ isBrand: page.isBrand, pageType: page.pageType, verdict: v.verdict })),
+  );
 
   return (
     <div className="space-y-8">
@@ -104,11 +114,22 @@ async function ClaimDetail({
             {check ? (
               <div className="space-y-3 rounded-[10px] border border-line p-4">
                 <OutcomeBadge outcome={check.outcome} leaning={check.leaning} inconsistent={check.brandInconsistent} />
-                <p className="text-[14px] leading-6">{check.explanation}</p>
+                <p className="text-[14px] leading-6">{verdictText}</p>
+                {keyPages.length > 0 && (
+                  <ul className="space-y-1.5 border-t border-line pt-3 text-[13px]">
+                    {keyPages.map(({ page, v }) => (
+                      <li key={page.id} className="flex min-w-0 items-center gap-2">
+                        <Badge kind={v.verdict} />
+                        <PageRef url={page.finalUrl ?? page.url} title={page.title} href={`/projects/${p.id}/sources/${page.id}?claim=${propId}`} className="min-w-0 flex-1" />
+                        {page.id === check.decidingPageId && <span className="shrink-0 text-xs text-muted">deciding</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {check.error && <p className="text-[13px] text-warn-fg">{check.error}</p>}
-                <p className="text-xs text-muted">
-                  Checked {when(check.startedAt)} with <Mono>{check.model}</Mono> · {check.quotesProposed} quotes proposed, {check.quotesRejected}{" "}
-                  rejected · <Mono>{usd(check.costUsd)}</Mono>
+                <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted">
+                  Checked {ago(check.startedAt)} with <ModelLabel model={check.model} /> · {plural(check.quotesProposed ?? 0, "quote")} proposed,{" "}
+                  {check.quotesRejected} rejected · {usd(check.costUsd)}
                 </p>
               </div>
             ) : (
@@ -123,7 +144,7 @@ async function ClaimDetail({
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-1.5">
                       <div className="text-xs text-muted">
-                        {c.polarity === "affirms" ? "Affirms" : "Denies"} · {c.mentions} mention{c.mentions === 1 ? "" : "s"}
+                        {c.polarity === "affirms" ? "Affirms" : "Denies"} · {plural(c.mentions, "mention")}
                       </div>
                       <OutcomeBadge outcome={c.outcome} leaning={c.leaning} mark={c.mark} />
                       {c.mark && (
@@ -143,11 +164,9 @@ async function ClaimDetail({
                       .filter((x) => x.m.claimId === c.claimId)
                       .map(({ m, run }) => (
                         <li key={m.id} className="space-y-0.5">
-                          <Mono className="text-muted">
-                            {run.provider}:{run.model}
-                          </Mono>
+                          <ModelLabel model={`${run.provider}:${run.model}`} className="text-xs text-muted" />
                           <div>
-                            &ldquo;{m.answerSpan}&rdquo;{" "}
+                            &ldquo;{plainExcerpt(m.answerSpan)}&rdquo;{" "}
                             <A href={`/projects/${p.id}/runs/${run.id}#claim-${m.id}`} className="text-accent-fg">
                               answer
                             </A>
@@ -187,10 +206,8 @@ async function ClaimDetail({
               {quotePages.length === 0 && <Empty>No quotes from these sources.</Empty>}
               {quotePages.map(({ page, v }) => (
                 <div key={page.id} className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                    <span className="font-mono text-[12.5px]">
-                      <Ext href={page.finalUrl ?? page.url} />
-                    </span>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+                    <PageRef url={page.finalUrl ?? page.url} title={page.title} type={page.pageType} className="min-w-0 basis-full sm:basis-auto" />
                     <Badge kind={v.verdict} />
                     {page.id === check.decidingPageId && (
                       <Badge kind="pending" dot={false}>
@@ -209,7 +226,8 @@ async function ClaimDetail({
                           }`}
                         >
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge kind={q.stance} />
+                            {/* The page's verdict is shown once above; repeat the stance only when this quote differs. */}
+                            {(q.asOf === "past" || q.stance !== v.verdict) && <Badge kind={q.stance} />}
                             {q.asOf === "past" && <Badge kind="past">past</Badge>}
                             {q.hint !== "none" && <span className="text-xs text-muted">{label(q.hint)}</span>}
                             {q.matchMethod !== "exact" && <span className="text-xs text-muted">match: {q.matchMethod}</span>}
@@ -305,7 +323,7 @@ async function ClaimDetail({
                         {c.error && <div className="text-xs text-warn-fg">{c.error}</div>}
                       </td>
                       <td>
-                        <Mono>{c.model}</Mono>
+                        <ModelLabel model={c.model} />
                       </td>
                       <td className="text-right">
                         {c.quotesProposed} ({c.quotesRejected})

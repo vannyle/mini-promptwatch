@@ -6,6 +6,7 @@ import { removePage, setPageType } from "@/app/actions";
 import { SubmitButton } from "@/components/client";
 import { A, Badge, day, Empty, Ext, Highlighted, PageHeader, STANCE_MARK, when } from "@/components/ui";
 import { PAGE_TYPES } from "@/lib/crawl/page-type";
+import { plural } from "@/lib/display";
 import { isUuid, loadProject } from "@/lib/project";
 import { latestChecks } from "@/pipeline/judge-claims";
 
@@ -93,7 +94,7 @@ async function PageViewer({
       {verified.length > 0 && (
         <div className="space-y-2 text-[13px]">
           <div className="font-medium">
-            {verified.length} quote(s) highlighted, from each claim&apos;s latest check{current.length !== verified.length ? ` (${current.length - verified.length} no longer match)` : ""}
+            {plural(verified.length, "quote")} highlighted, from each claim&apos;s latest check{current.length !== verified.length ? ` (${current.length - verified.length} no longer match)` : ""}
           </div>
           <ul className="space-y-1">
             {verified.map(({ q, statement, propId }) => (
