@@ -230,7 +230,14 @@ async function ClaimDetail({
                             {(q.asOf === "past" || q.stance !== v.verdict) && <Badge kind={q.stance} />}
                             {q.asOf === "past" && <Badge kind="past">past</Badge>}
                             {q.hint !== "none" && <span className="text-xs text-muted">{label(q.hint)}</span>}
-                            {q.matchMethod !== "exact" && <span className="text-xs text-muted">match: {q.matchMethod}</span>}
+                            {q.matchMethod !== "exact" && (
+                              <span
+                                className="text-xs text-muted"
+                                title="The model's quote differed from the page only in punctuation, case or spacing. The page's own words are shown."
+                              >
+                                {q.matchMethod === "repaired" ? "matched ignoring case and punctuation" : "matched ignoring quote marks and spacing"}
+                              </span>
+                            )}
                             {flaggedQuoteIds.has(q.id) && <Badge kind="contradicts">needs update</Badge>}
                           </div>
                           <blockquote className="mt-1.5 text-[14px] leading-6">&ldquo;{q.quote}&rdquo;</blockquote>

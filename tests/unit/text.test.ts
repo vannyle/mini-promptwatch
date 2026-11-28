@@ -93,15 +93,22 @@ describe("verifyQuote", () => {
     }
   });
 
-  it("repairs a small wording slip when the numbers match", () => {
-    const r = verifyQuote(page, "The Launch plan cost $19 per month.", { candidates: sentences });
+  it("repairs differences in case, punctuation and spacing only", () => {
+    const r = verifyQuote(page, "the launch plan costs $19 per month", { candidates: sentences });
     expect(r).toMatchObject({ ok: true, method: "repaired" });
     if (r.ok) expect(r.quote).toBe("The Launch plan costs $19 per month.");
   });
 
-  it("never repairs a different number", () => {
-    const r = verifyQuote(page, "The Launch plan costs $29 per month.", { candidates: sentences });
-    expect(r).toEqual({ ok: false, reason: "number_mismatch" });
+  it("never repairs a changed word, however small", () => {
+    expect(verifyQuote(page, "The Launch plan cost $19 per month.", { candidates: sentences })).toEqual({ ok: false, reason: "not_found" });
+    const p2 = "Read replicas are available on the Scale plan and are not available on the Free plan for any project.";
+    const now = "Read replicas are available on the Scale plan and are now available on the Free plan for any project.";
+    expect(verifyQuote(p2, now, { candidates: splitSentences(p2) })).toEqual({ ok: false, reason: "not_found" });
+  });
+
+  it("never repairs a different number or currency", () => {
+    expect(verifyQuote(page, "The Launch plan costs $29 per month.", { candidates: sentences })).toMatchObject({ ok: false });
+    expect(verifyQuote(page, "The Launch plan costs €19 per month.", { candidates: sentences })).toEqual({ ok: false, reason: "number_mismatch" });
   });
 
   it("rejects ellipses and stitched quotes", () => {

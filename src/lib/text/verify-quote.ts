@@ -33,6 +33,11 @@ function sameNumbers(a: string, b: string): boolean {
   return x.length === y.length && x.every((v, i) => v === y[i]);
 }
 
+/** The words of a text, lowercased, without punctuation: what a repair must keep identical. */
+export function wordKey(s: string): string {
+  return (normalize(s, { lowercase: true }).match(/[\p{L}\p{N}]+/gu) ?? []).join(" ");
+}
+
 /** Levenshtein similarity in [0, 1]. */
 export function similarity(a: string, b: string): number {
   if (a === b) return 1;
@@ -82,33 +87,26 @@ export function verifyQuote(pageText: string, rawQuote: string, opts: VerifyOpti
     return { ok: true, method: "normalized", start, end, quote: pageText.slice(start, end), similarity: 1 };
   }
 
-  // 3. Repair against single sentences and pairs of neighbouring sentences.
+  // 3. Repair: a page sentence (or two neighbouring sentences) with the same words in the same
+  // order, differing only in case, punctuation or spacing ("Free plan: 3 projects" for
+  // "free plan — 3 projects"). A different word is refused, even one letter apart: "now
+  // available" must never be matched to "not available", or the model's label would land on a
+  // sentence that says the opposite.
   const cands = opts.candidates ?? [];
-  const qLower = normalize(quote, { lowercase: true });
-  let best: { start: number; end: number; sim: number } | null = null;
-  for (let i = 0; i < cands.length; i++) {
+  const key = wordKey(quote);
+  for (let i = 0; key && i < cands.length; i++) {
     const options: Array<[number, number]> = [[cands[i].start, cands[i].end]];
     if (i + 1 < cands.length && cands[i + 1].start - cands[i].end <= 2) {
       options.push([cands[i].start, cands[i + 1].end]);
     }
     for (const [s, e] of options) {
       const candText = pageText.slice(s, e);
-      const sim = similarity(qLower, normalize(candText, { lowercase: true }));
-      if (sim >= REPAIR_THRESHOLD && (!best || sim > best.sim)) best = { start: s, end: e, sim };
+      if (wordKey(candText) !== key) continue;
+      // Same words, but "$19" and "€19" are the same word too: currencies and units must match.
+      if (!sameNumbers(quote, candText)) return { ok: false, reason: "number_mismatch" };
+      const sim = similarity(normalize(quote, { lowercase: true }), normalize(candText, { lowercase: true }));
+      return { ok: true, method: "repaired", start: s, end: e, quote: candText, similarity: sim };
     }
-  }
-  if (best) {
-    const candText = pageText.slice(best.start, best.end);
-    // A repair must never change a number, a currency or a unit.
-    if (!sameNumbers(quote, candText)) return { ok: false, reason: "number_mismatch" };
-    return {
-      ok: true,
-      method: "repaired",
-      start: best.start,
-      end: best.end,
-      quote: candText,
-      similarity: best.sim,
-    };
   }
   return { ok: false, reason: "not_found" };
 }
