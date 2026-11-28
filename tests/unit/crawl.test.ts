@@ -33,6 +33,29 @@ describe("htmlToText", () => {
     expect(lines).toContain("Plan | Storage | Price");
     expect(lines).toContain("Launch | 10 GB | $5 / month");
   });
+
+  it("keeps the page when the frame carries a cookie or consent class", () => {
+    const page = (body: string) => `<html><head><title>Pricing</title></head>${body}</html>`;
+    expect(htmlToText(page('<body class="has-cookie-consent"><main><h1>Pricing</h1><p>The Pro plan costs $20 per month.</p></main></body>')).text).toContain(
+      "The Pro plan costs $20 per month.",
+    );
+    expect(htmlToText(page('<body><div id="consent-root"><main><h1>Pricing</h1><p>Pro is $20.</p></main></div><div class="cookie-banner">We use cookies</div></body>')).text).toBe(
+      "Pricing\nPro is $20.",
+    );
+  });
+
+  it("keeps the app root that a modal marked aria-hidden", () => {
+    const text = htmlToText('<html><body><div id="app" aria-hidden="true"><h1>Pricing</h1><p>Pro is $20.</p></div><div role="dialog">Accept cookies?</div></body></html>').text;
+    expect(text).toContain("Pro is $20.");
+  });
+
+  it("keeps hidden tab panels, such as annual prices", () => {
+    const text = htmlToText(
+      '<html><body><main><div role="tabpanel">Monthly: $20 per month</div><div role="tabpanel" hidden>Annual: $16 per month, billed yearly</div><p hidden>Old banner</p></main></body></html>',
+    ).text;
+    expect(text).toContain("Annual: $16 per month, billed yearly");
+    expect(text).not.toContain("Old banner");
+  });
 });
 
 describe("extractDates", () => {
