@@ -172,35 +172,39 @@
   --shadow-raised: var(--shadow-raised);
 }
 
-html {
-  color-scheme: light dark;
-}
+/* Base element styles live in a layer, so Tailwind utilities (e.g. focus-visible:outline-none)
+   and component classes (.input:focus) can override them; unlayered CSS would beat every layer. */
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
 
-body {
-  background: var(--gray-1);
-  color: var(--gray-12);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 20px;
-}
+  body {
+    background: var(--gray-1);
+    color: var(--gray-12);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
+  }
 
-::selection {
-  background: var(--accent-soft);
-}
+  ::selection {
+    background: var(--accent-soft);
+  }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 
-a,
-button,
-summary {
-  transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out,
-    border-color 120ms ease-out,
-    opacity 120ms ease-out;
+  a,
+  button,
+  summary {
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out,
+      border-color 120ms ease-out,
+      opacity 120ms ease-out;
+  }
 }
 
 @layer components {
