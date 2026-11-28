@@ -460,7 +460,12 @@ export const jobs = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
-  (t) => [index("jobs_project_idx").on(t.projectId, t.createdAt)],
+  (t) => [
+    index("jobs_project_idx").on(t.projectId, t.createdAt),
+    // One active job per project, enforced by the database: two tabs, or the scheduler and a
+    // click at the same moment, can't start two pipelines.
+    uniqueIndex("jobs_one_active_per_project").on(t.projectId).where(sql`${t.status} in ('queued', 'running')`),
+  ],
 );
 
 /**

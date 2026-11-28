@@ -228,9 +228,29 @@ d("pipeline (fake model, local site)", () => {
     const vis = await mods.queries.visibilityByModel(projectId);
     expect(vis.byModel["openai:gpt-test"]).toMatchObject({ visibility: 1, ok: 2, total: 2 });
     expect(vis.byModel["google:gemini-test"]).toMatchObject({ visibility: null, ok: 0 });
-    const sov = await mods.queries.shareOfVoice(projectId, vis.batchId);
-    expect(sov.map((x) => x.entity)).toEqual(["Neon", "Supabase"]);
+    // Market leaderboard, as the Market page and the Overview build it.
+    const { loadMarket } = await import("@/lib/market-data");
+    const { leaderboard } = await import("@/lib/market");
+    const project = (await mods.db.db().select().from(mods.db.schema.projects)).find((x) => x.id === projectId)!;
+    const market = await loadMarket(project, Object.keys(vis.byModel));
+    const named = leaderboard(market.now, market.brand, market.competitors).filter((r) => r.answers > 0);
+    expect(named.map((r) => r.name)).toEqual(["Neon", "Supabase"]);
     expect((await mods.queries.needsUpdateList(projectId)).map((f) => new URL(f.pageUrl).pathname)).toEqual(["/faq"]);
+  });
+
+  it("starts only one job per project, even when two start at the same moment", async () => {
+    const { startJob, activeJob } = await import("@/pipeline/jobs");
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const work = async () => {
+      await gate;
+    };
+    const [a, b] = await Promise.all([startJob(projectId, "judge_claims", work), startJob(projectId, "judge_claims", work)]);
+    expect([a.alreadyRunning, b.alreadyRunning].sort()).toEqual([false, true]);
+    expect(a.jobId).toBe(b.jobId);
+    release();
+    for (let i = 0; i < 50 && (await activeJob(projectId)); i++) await new Promise((r) => setTimeout(r, 20));
+    expect(await activeJob(projectId)).toBeNull();
   });
 
   it("the demo snapshot round-trips the whole database", async () => {

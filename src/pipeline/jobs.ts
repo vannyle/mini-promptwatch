@@ -61,10 +61,17 @@ export async function startJob(
 ): Promise<{ jobId: string; alreadyRunning: boolean }> {
   const existing = await activeJob(projectId);
   if (existing) return { jobId: existing.id, alreadyRunning: true };
-  const [job] = await db()
-    .insert(schema.jobs)
-    .values({ projectId, kind, status: "running", startedAt: new Date() })
-    .returning();
+  let job: typeof schema.jobs.$inferSelect;
+  try {
+    [job] = await db().insert(schema.jobs).values({ projectId, kind, status: "running", startedAt: new Date() }).returning();
+  } catch (e) {
+    // Another request started a job between the check above and this insert; the unique index
+    // on active jobs refused the second one. Report the one that won.
+    if (!isUniqueViolation(e)) throw e;
+    const winner = await activeJob(projectId);
+    if (!winner) throw e;
+    return { jobId: winner.id, alreadyRunning: true };
+  }
   running.add(job.id);
   void (async () => {
     try {
@@ -99,4 +106,9 @@ export async function failStaleJobs() {
       .set({ status: "error", error: "The app restarted while this job was running.", finishedAt: new Date() })
       .where(inArray(schema.jobs.id, stale));
   }
+}
+
+function isUniqueViolation(e: unknown): boolean {
+  const code = (x: unknown) => (x && typeof x === "object" && "code" in x ? (x as { code?: string }).code : undefined);
+  return code(e) === "23505" || code((e as { cause?: unknown })?.cause) === "23505";
 }
