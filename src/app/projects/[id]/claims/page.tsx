@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { ClaimPanel } from "@/components/claim-panel";
 import { SidePanel, TriageKeys } from "@/components/client";
 import { MarkButtons } from "@/components/mark-buttons";
-import { A, Empty, label, ModelLabel, OutcomeBadge, PageHeader, Segmented } from "@/components/ui";
+import { ModelMark } from "@/components/brand";
+import { A, Empty, label, OutcomeBadge, PageHeader, Segmented } from "@/components/ui";
 import { isUuid, loadProject } from "@/lib/project";
 import { claimsWithOutcomes, type ClaimRow } from "@/lib/queries";
 
@@ -123,7 +124,7 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
                     <tr>
                       <th className="hidden sm:table-cell">Status</th>
                       <th>Claim</th>
-                      {!openRows.length && <th className="hidden md:table-cell">Said by</th>}
+                      {!openRows.length && <th className="hidden sm:table-cell">Said by</th>}
                       <th className="hidden text-right sm:table-cell">Mentions</th>
                       <th className="text-right">Your mark</th>
                     </tr>
@@ -166,15 +167,12 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
                             {c.checkError && <div className="mt-0.5 text-xs text-warn-fg">{c.checkError}</div>}
                           </td>
                           {!openRows.length && (
-                            <td className="hidden align-top md:table-cell">
-                              <div className="flex flex-wrap gap-1">
+                            <td className="hidden align-top sm:table-cell">
+                              <div className="flex items-center gap-2.5 whitespace-nowrap">
                                 {Object.entries(c.byModel)
                                   .sort((a, b) => b[1] - a[1])
                                   .map(([m, n]) => (
-                                    <span key={m} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-hover px-1.5 text-xs leading-5 text-muted">
-                                      <ModelLabel model={m} />
-                                      {n > 1 && <span className="tabular-nums">×{n}</span>}
-                                    </span>
+                                    <ModelMark key={m} model={m} count={n} />
                                   ))}
                               </div>
                             </td>

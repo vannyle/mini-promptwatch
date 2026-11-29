@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Tooltip } from "@/components/tooltip";
+import { providerName, providerOf } from "@/lib/display";
+import { modelName } from "@/lib/run-errors";
 import { iconDomain } from "@/lib/site-icon";
 
 /**
@@ -72,5 +75,41 @@ export function BrandLockup({ size = 18, className = "" }: { size?: number; clas
       <BrandMark size={size} />
       <span className="whitespace-nowrap font-semibold tracking-[-0.01em]">Mini Promptwatch</span>
     </span>
+  );
+}
+
+/** The site whose icon stands for each provider's assistant: the logo people know from the app. */
+const PROVIDER_SITE: Record<string, string> = {
+  anthropic: "claude.ai",
+  google: "gemini.google",
+  openai: "chatgpt.com",
+  perplexity: "perplexity.ai",
+};
+
+/**
+ * A model as its assistant's logo (Claude, Gemini, ChatGPT, Perplexity), with the exact model
+ * in a tooltip: for dense lists like Claims, where the full name repeats on every row.
+ * `count` adds "said it N times" to the tooltip and a small ×N next to the logo.
+ */
+export function ModelMark({ model, count, size = 20 }: { model: string; count?: number; size?: number }) {
+  const provider = providerOf(model);
+  const name = modelName(model);
+  const times = count && count > 1 ? `, said it ${count} times` : "";
+  return (
+    <Tooltip
+      label={`${name} (${providerName(provider)})${times}`}
+      content={
+        <>
+          <span className="font-medium">{name}</span>
+          <span className="opacity-70"> · {providerName(provider)}</span>
+          {count && count > 1 ? <span className="block opacity-70">Said it {count} times</span> : null}
+          <span className="block font-mono text-[11px] opacity-60">{model}</span>
+        </>
+      }
+      className="items-center gap-1"
+    >
+      <SiteLogo site={PROVIDER_SITE[provider] ?? null} name={name} size={size} />
+      {count && count > 1 ? <span className="text-xs tabular-nums text-muted">×{count}</span> : null}
+    </Tooltip>
   );
 }
