@@ -411,7 +411,8 @@ export function TriageKeys({ children, closeHref }: { children: ReactNode; close
 
 export type ShellProject = { id: string; name: string; websiteUrl: string };
 
-type NavEntry = { path: string; name: string; icon: typeof LayoutDashboard; also?: string[] };
+/** `exact`: only the page itself is this entry, not pages under it (the page viewer at /sources/<id> serves every section). */
+type NavEntry = { path: string; name: string; icon: typeof LayoutDashboard; also?: string[]; exact?: boolean };
 
 /** Project navigation in groups: what the models say, then the fact-check. */
 const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
@@ -421,7 +422,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
       { path: "", name: "Overview", icon: LayoutDashboard },
       { path: "/prompts", name: "Answers", icon: MessageSquareText, also: ["/runs"] },
       { path: "/market", name: "Market", icon: Trophy },
-      { path: "/sources", name: "Cited sources", icon: Globe },
+      { path: "/sources", name: "Cited sources", icon: Globe, exact: true },
     ],
   },
   {
@@ -433,8 +434,9 @@ const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
   },
 ];
 
-function isActive(pathname: string, base: string, path: string, also: string[] = []) {
-  return path === "" ? pathname === base : [path, ...also].some((x) => pathname === base + x || pathname.startsWith(`${base}${x}/`));
+function isActive(pathname: string, base: string, path: string, also: string[] = [], exact = false) {
+  if (path === "" || exact) return pathname === base + path;
+  return [path, ...also].some((x) => pathname === base + x || pathname.startsWith(`${base}${x}/`));
 }
 
 function NavItem({
@@ -559,7 +561,7 @@ function NavList({ projectId, fixes }: { projectId?: string; fixes?: number }) {
               href={base + n.path}
               icon={n.icon}
               name={n.name}
-              active={isActive(pathname, base, n.path, n.also)}
+              active={isActive(pathname, base, n.path, n.also, n.exact)}
               count={n.path === "/needs-update" ? fixes : undefined}
             />
           ))}

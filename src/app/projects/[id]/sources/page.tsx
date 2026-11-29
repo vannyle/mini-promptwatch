@@ -32,7 +32,7 @@ function PageLink({ projectId, page }: { projectId: string; page: CitedSitePage 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       {page.pageId && page.fetched ? (
-        <A href={`/projects/${projectId}/sources/${page.pageId}`} className="truncate">
+        <A href={`/projects/${projectId}/sources/${page.pageId}?from=sources`} className="truncate">
           {name}
         </A>
       ) : (

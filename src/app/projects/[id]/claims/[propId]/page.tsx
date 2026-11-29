@@ -281,7 +281,7 @@ async function ClaimDetail({
                       {shownVerdicts.map(({ v, page }) => (
                         <tr key={v.id}>
                           <td>
-                            <A href={`/projects/${p.id}/sources/${page.id}`}>{page.title || page.url}</A>
+                            <A href={`/projects/${p.id}/sources/${page.id}?claim=${propId}`}>{page.title || page.url}</A>
                             <div className="text-xs text-muted">
                               {page.isBrand ? "brand site" : "third party"}
                               {page.id === check.decidingPageId ? " · deciding page" : ""}

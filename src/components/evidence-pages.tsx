@@ -20,7 +20,7 @@ export async function EvidencePages({ projectId }: { projectId: string }) {
     .where(eq(schema.pages.projectId, projectId))
     .orderBy(desc(schema.pages.isBrand), schema.pages.tier, schema.pages.url);
   const problems = pages.filter(({ page }) => page.fetchStatus !== "ok" || page.probablyClientRendered);
-  const href = (id: string) => `/projects/${projectId}/sources/${id}`;
+  const href = (id: string) => `/projects/${projectId}/sources/${id}?from=settings`;
 
   return (
     <div className="space-y-5 rounded-[10px] border border-line p-5">
