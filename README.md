@@ -24,7 +24,7 @@ What the demo data holds:
 | Project | Answers | Answer models | Fact-check model |
 |---|---|---|---|
 | Netlify (the showcase, see Results) | 20, 27 Nov 2026 | Claude Sonnet 5.5 with web search, Gemini 3.5 Flash Lite without | Claude Sonnet 5.5 |
-| Neon | 23, 26 and 27 Nov 2026 | Gemini 3.5 Flash Lite and Gemini 3.8 Flash, without web search | Claude Sonnet 5.5 and Gemini 3.5 Flash Lite |
+| Neon | 39, 26 to 28 Nov 2026 (three runs; 185 claims) | Claude Sonnet 5.5 with web search (28 Nov), Gemini 3.5 Flash Lite and Gemini 3.8 Flash without | Claude Sonnet 5.5 (earlier checks also Gemini 3.5 Flash Lite) |
 | Resend | 5, 27 Nov 2026 | Gemini 3.5 Flash Lite, without web search | Gemini 3.5 Flash Lite |
 | RevenueCat | none: prompts only | | |
 
