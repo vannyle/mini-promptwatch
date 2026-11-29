@@ -33,3 +33,8 @@ export function pageWindow(page: number, pageCount: number): Array<number | "gap
   });
   return out;
 }
+
+/** The page that holds the item at `index` (0-based), or `fallback` when the item isn't in the list. */
+export function pageOf(index: number, size: number, fallback = 1): number {
+  return index < 0 ? fallback : Math.floor(index / size) + 1;
+}

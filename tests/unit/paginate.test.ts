@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageWindow, paginate } from "@/lib/paginate";
+import { pageOf, pageWindow, paginate } from "@/lib/paginate";
 
 describe("paginate", () => {
   const items = Array.from({ length: 142 }, (_, i) => i + 1);
@@ -38,5 +38,15 @@ describe("pageWindow", () => {
 
   it("never hides a single page behind a gap", () => {
     expect(pageWindow(4, 12)).toEqual([1, 2, 3, 4, 5, "gap", 12]);
+  });
+});
+
+describe("pageOf", () => {
+  it("finds the page that holds an item, for links that open a claim without a page", () => {
+    expect([pageOf(0, 30), pageOf(29, 30), pageOf(30, 30), pageOf(100, 30)]).toEqual([1, 1, 2, 4]);
+  });
+
+  it("falls back when the item isn't in the list", () => {
+    expect(pageOf(-1, 30, 3)).toBe(3);
   });
 });

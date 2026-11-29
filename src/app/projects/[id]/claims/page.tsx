@@ -5,7 +5,7 @@ import { SidePanel, TriageKeys } from "@/components/client";
 import { MarkButtons } from "@/components/mark-buttons";
 import { ModelMark } from "@/components/brand";
 import { A, Empty, label, OutcomeBadge, PageHeader, Pager, Segmented } from "@/components/ui";
-import { paginate } from "@/lib/paginate";
+import { pageOf, paginate } from "@/lib/paginate";
 import { isUuid, loadProject } from "@/lib/project";
 import { claimsWithOutcomes, type ClaimRow } from "@/lib/queries";
 
@@ -90,7 +90,9 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
     );
 
   const claims = all.filter(inView(view)).sort((a, b) => urgency(a) - urgency(b) || b.mentions - a.mentions);
-  const paged = paginate(claims, asked, PAGE_SIZE);
+  // A link that opens a claim without a page (⌘K, a claim's back link, Cited sources) lands on the page that holds it.
+  const openAt = openId && sp.page === undefined ? claims.findIndex((c) => c.propositionId === openId) : -1;
+  const paged = paginate(claims, pageOf(openAt, PAGE_SIZE, asked), PAGE_SIZE);
   const closeHref = viewHref(view, undefined, paged.page);
   const openRows = openId ? all.filter((c) => c.propositionId === openId) : [];
 
