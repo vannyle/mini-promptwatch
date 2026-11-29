@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Empty, Kpi, KpiStrip, Meter, PageHeader, pct, Section, Segmented, Sparkline } from "@/components/ui";
+import { Empty, Kpi, KpiStrip, Meter, ModelLabel, PageHeader, pct, Section, Segmented, Sparkline } from "@/components/ui";
 import { type BrandRow, change, heatmap, leaderboard, shareByModel } from "@/lib/market";
 import { loadMarket } from "@/lib/market-data";
 import { loadProject } from "@/lib/project";
 import { SiteLogo } from "@/components/brand";
 import { modelKey, shownModels } from "@/lib/queries";
-import { modelName } from "@/lib/run-errors";
 import { enabledModels } from "@/pipeline/run-prompts";
 
 export const metadata: Metadata = { title: "Market" };
@@ -187,7 +186,10 @@ async function Market({ params, searchParams }: { params: Promise<{ id: string }
                   <th className="sticky-col sticky left-0 z-10 min-w-56">Prompt</th>
                   {rows.map((r) => (
                     <th key={r.name} className={`text-center ${r.isBrand ? "text-foreground" : ""}`}>
-                      {r.name}
+                      <span className="inline-flex items-center gap-1.5">
+                        <SiteLogo site={siteOf(r.name, r.isBrand)} name={r.name} size={16} />
+                        {r.name}
+                      </span>
                     </th>
                   ))}
                 </tr>
@@ -251,7 +253,7 @@ async function Market({ params, searchParams }: { params: Promise<{ id: string }
               return (
                 <div key={model} className="space-y-1">
                   <div className="flex items-baseline justify-between text-[13px]">
-                    <span title={model}>{modelName(model)}</span>
+                    <ModelLabel model={model} />
                     <span className="text-xs text-muted">{total ? `${brand} ${pct(mr.find((r) => r.isBrand)?.shareOfVoice)}` : "no brands named"}</span>
                   </div>
                   <div className="flex h-3 w-full gap-px overflow-hidden rounded-full bg-track" role="img" aria-label={mr.filter((r) => r.answers).map((r) => `${r.name} ${pct(r.shareOfVoice)}`).join(", ")}>

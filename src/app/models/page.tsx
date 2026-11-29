@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { env, parseModelRef, providerConfigured } from "@/env";
 import { sql } from "drizzle-orm";
 import { db, schema } from "@/db/client";
+import { ProviderLogo } from "@/components/brand";
 import { Mono, PageHeader, Section, StatusDot, usd } from "@/components/ui";
 import { modelName } from "@/lib/run-errors";
 
@@ -42,6 +43,7 @@ function ModelRow({ title, description, model, ready, extra }: { title: string; 
   return (
     <li className="flex items-start gap-3 px-5 py-4">
       <StatusDot tone={ready ? "ok" : "off"} />
+      <ProviderLogo model={model} size={20} />
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="text-sm font-medium">{title}</div>
         {description && <p className="text-[13px] text-muted">{description}</p>}

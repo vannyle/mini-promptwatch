@@ -79,7 +79,7 @@ export function BrandLockup({ size = 18, className = "" }: { size?: number; clas
 }
 
 /** The site whose icon stands for each provider's assistant: the logo people know from the app. */
-const PROVIDER_SITE: Record<string, string> = {
+export const PROVIDER_SITE: Record<string, string> = {
   anthropic: "claude.ai",
   google: "gemini.google",
   openai: "chatgpt.com",
@@ -112,4 +112,10 @@ export function ModelMark({ model, count, size = 20 }: { model: string; count?: 
       {count && count > 1 ? <span className="text-xs tabular-nums text-muted">×{count}</span> : null}
     </Tooltip>
   );
+}
+
+/** The assistant's logo for a model ("anthropic:…" → Claude's), decorative: pair it with the name. */
+export function ProviderLogo({ model, size = 16 }: { model: string; size?: number }) {
+  const provider = providerOf(model) || model;
+  return <SiteLogo site={PROVIDER_SITE[provider] ?? null} name={providerName(provider) || model} size={size} />;
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, Link2 } from "lucide-react";
+import { SiteLogo } from "@/components/brand";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { A, Badge, Empty, Kpi, KpiStrip, Meter, ModelLabel, PageHeader, pct, Section, Segmented } from "@/components/ui";
@@ -195,6 +196,7 @@ async function Sources({ params, searchParams }: { params: Promise<{ id: string 
                   <tr key={s.host}>
                     <td className="max-w-0 align-top sm:min-w-72">
                       <div className="flex flex-wrap items-center gap-2">
+                        <SiteLogo site={s.host} name={s.host} size={18} />
                         <span className="font-medium">{s.host}</span>
                         <KindBadge site={s} />
                         <span className="text-xs text-muted sm:hidden">

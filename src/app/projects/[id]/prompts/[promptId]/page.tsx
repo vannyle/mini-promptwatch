@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ProviderLogo } from "@/components/brand";
 import { Columns2, FileText } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -72,7 +73,8 @@ async function PromptPage({
               return (
                 <section key={m} className="min-w-0 space-y-4 rounded-[10px] border border-line p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <Link href={qs({ view: undefined, model: m })} className="text-sm font-semibold hover:text-accent-fg">
+                    <Link href={qs({ view: undefined, model: m })} className="inline-flex items-center gap-2 text-sm font-semibold hover:text-accent-fg">
+                      <ProviderLogo model={m} size={18} />
                       {modelName(m)}
                     </Link>
                     {r?.status === "error" ? (

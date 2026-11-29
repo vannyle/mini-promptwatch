@@ -1,3 +1,4 @@
+import { ProviderLogo } from "@/components/brand";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Globe, Maximize2, Play, X } from "lucide-react";
 import Link from "next/link";
@@ -101,6 +102,7 @@ export function ModelTabs({ d, nav }: { d: PromptDetailData; nav: Pick<DetailNav
             } ${d.current.includes(m) ? "" : "opacity-60"}`}
           >
             <Dot kind={r ? statusKind(r, brand) : "nothing_relevant"} />
+            <ProviderLogo model={m} size={16} />
             {modelName(m)}
           </Link>
         );

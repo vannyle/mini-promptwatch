@@ -1018,6 +1018,7 @@ export type CompetitorRow = { name: string; domain: string; aliases: string };
  */
 export function CompetitorEditor({ name, initial }: { name: string; initial: CompetitorRow[] }) {
   const [rows, setRows] = useState<CompetitorRow[]>(initial.length ? initial : [{ name: "", domain: "", aliases: "" }]);
+  const [logoFor, setLogoFor] = useState<Record<number, string>>({});
   const value = rows
     .filter((r) => r.name.trim())
     .map((r) => [r.name.trim(), r.domain.trim(), r.aliases.trim()].join(" | ").replace(/( \| )+$/, ""))
@@ -1034,10 +1035,32 @@ export function CompetitorEditor({ name, initial }: { name: string; initial: Com
       </div>
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-line p-2 sm:grid-cols-[1fr_1fr_1.2fr_auto] sm:border-0 sm:p-0">
-          <input aria-label={`Competitor ${i + 1} name`} maxLength={80} value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Competitor" className="input" />
-          <input aria-label={`Competitor ${i + 1} domain`} maxLength={100} value={r.domain} onChange={(e) => set(i, { domain: e.target.value })} placeholder="competitor.com" className="input" />
+          <div className="relative">
+            {/* The logo follows the domain once the field is left, so typing doesn't fetch icons for half-typed names. */}
+            <SiteLogo site={logoFor[i] ?? r.domain} name={r.name || "?"} size={18} className="absolute top-1/2 left-2 -translate-y-1/2" />
+            <input aria-label={`Competitor ${i + 1} name`} maxLength={80} value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Competitor" className="input w-full !pl-8" />
+          </div>
+          <input
+            aria-label={`Competitor ${i + 1} domain`}
+            maxLength={100}
+            value={r.domain}
+            onChange={(e) => {
+              set(i, { domain: e.target.value });
+              setLogoFor({ ...logoFor, [i]: "" });
+            }}
+            onBlur={(e) => setLogoFor({ ...logoFor, [i]: e.target.value })}
+            placeholder="competitor.com"
+            className="input"
+          />
           <input aria-label={`Competitor ${i + 1} other names`} value={r.aliases} onChange={(e) => set(i, { aliases: e.target.value })} placeholder="optional" className="input" />
-          <button type="button" className={buttonClass("ghost", "sm")} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+          <button
+            type="button"
+            className={buttonClass("ghost", "sm")}
+            onClick={() => {
+              setRows(rows.filter((_, j) => j !== i));
+              setLogoFor({});
+            }}
+          >
             Remove
           </button>
         </div>

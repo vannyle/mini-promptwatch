@@ -1,4 +1,4 @@
-import { SiteLogo } from "@/components/brand";
+import { ProviderLogo, SiteLogo } from "@/components/brand";
 import { hostOf, pageName, providerName, providerOf } from "@/lib/display";
 import { modelName } from "@/lib/run-errors";
 import { resolveHighlights, type HighlightRange } from "@/lib/text/highlights";
@@ -366,19 +366,14 @@ export function Ext({ href, children }: { href: string; children?: ReactNode }) 
 }
 
 /**
- * A model as people read it: a small provider tile, the friendly name, and the raw ID in a
+ * A model as people read it: the assistant's logo, the friendly name, and the raw ID in a
  * tooltip. Raw IDs in mono appear only on the Models page.
  */
 export function ModelLabel({ model, className = "" }: { model: string; className?: string }) {
   const provider = providerOf(model);
   return (
     <span title={model} className={`inline-flex min-w-0 items-center gap-1.5 align-middle ${className}`}>
-      <span
-        aria-hidden
-        className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-selected text-[9.5px] font-semibold uppercase leading-none text-muted"
-      >
-        {(provider || model).charAt(0)}
-      </span>
+      <ProviderLogo model={model} size={16} />
       <span className="truncate">{modelName(model)}</span>
       {provider && <span className="sr-only"> ({providerName(provider)})</span>}
     </span>
@@ -407,6 +402,7 @@ export function PageRef({
   const host = hostOf(url);
   const inner = (
     <>
+      <SiteLogo site={url} name={host} size={14} className="self-center" />
       <span className="truncate font-medium text-foreground">{name}</span>
       {name !== host && <span className="shrink-0 text-muted">{host}</span>}
     </>

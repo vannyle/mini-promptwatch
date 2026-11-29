@@ -11,6 +11,7 @@ import { loadPromptDetail, PromptPeek } from "@/components/prompt-detail";
 import { ProviderNotice } from "@/components/provider-notice";
 import { RunMenu } from "@/components/run-menu";
 import { SuggestPanel } from "@/components/suggest-panel";
+import { ProviderLogo } from "@/components/brand";
 import { ago, Badge, Dot, Meter, ModelLabel, PageHeader, pct, shortUrl } from "@/components/ui";
 import { plural } from "@/lib/display";
 import { env, parseModelRef, providerConfigured } from "@/env";
@@ -396,6 +397,7 @@ async function Answers({ params, searchParams }: { params: Promise<{ id: string 
                           ) : (
                             <th key={x.m} className={`!h-auto min-w-44 py-2 ${isPast ? "opacity-60" : ""}`} title={x.m}>
                               <div className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                                <ProviderLogo model={x.m} size={16} />
                                 {modelName(x.m)}
                                 {isPast && <span className="rounded bg-hover px-1 text-[10px] font-normal text-muted">past</span>}
                               </div>
@@ -601,15 +603,9 @@ function CellView({ c, projectId, promptId, model, past = false }: { c: Cell | u
   );
 }
 
-const PROVIDER_MARK: Record<string, string> = { openai: "O", anthropic: "A", google: "G", perplexity: "P" };
-
-/** A letter mark per provider (no third-party logos bundled). */
+/** The assistant's logo for a provider (cached site icon; falls back to its initial). */
 function ProviderMark({ provider }: { provider: string }) {
-  return (
-    <span aria-hidden className="grid size-4 shrink-0 place-items-center rounded-[3px] border border-line bg-surface text-[9px] font-semibold text-muted">
-      {PROVIDER_MARK[provider] ?? provider.charAt(0).toUpperCase()}
-    </span>
-  );
+  return <ProviderLogo model={`${provider}:`} size={16} />;
 }
 
 /** "google:gemini-3.5-flash-lite" → "3.5 Flash Lite": the model family is implied by the provider mark. */
