@@ -8,6 +8,18 @@ Track what AI assistants say about a brand, then check whether it is true agains
 
 This README describes what is built. [`docs/PLAN.md`](docs/PLAN.md) is the original plan, kept for its reasoning; where the two differ, the README is right.
 
+**Stack:** TypeScript, Next.js 16 (App Router, server actions), Postgres 16 with Drizzle, the Vercel AI SDK for every model call, Zod for every structured output, Vitest and Playwright for tests.
+
+## Start here (5 minutes)
+
+1. `cp .env.example .env && docker compose up --build`, then open http://localhost:3000. No API key is needed to browse; the demo data loads on first start.
+2. Open **Netlify** → **Overview**: visibility per model, accuracy and what needs fixing, from one real run.
+3. **Claims** → the *Conflicting* tab → *Netlify's free tier includes 100 GB of bandwidth per month*: the verdict per source, the verified quotes that decide it, and the check history with cost.
+4. **Needs update**: Netlify's own blog post that still states the old free plan, the sentence to change and the pricing and docs sentences that say what is correct.
+5. Open a page from there to see the stored page text with every quote highlighted.
+
+The rules are under [How it works](#how-it-works), the numbers under [Results](#results-netlify-27-nov-2026), and what is not built under [What I skipped](#what-i-skipped).
+
 ## Quick start
 
 ### Docker (reviewers)
@@ -168,6 +180,34 @@ A hand check of 10 verdicts against the live pages is in [`docs/SPOT-CHECK.md`](
 
 Note: the prompts were added and run in three goes (4 Pricing prompts, then 6 more, then one retried answer). To show them as one run, the three runs were merged into one batch by hand in the database. The app itself starts a new run each time you press Run.
 
+## The brief, point by point
+
+| Brief | Where |
+|---|---|
+| 1–2. Project with brand, website, competitors; add, edit and delete prompts | **New project**, **Settings**, **Answers** (edit prompts in place) |
+| 3–4. Every prompt on 2+ providers with web search; store prompt, model, time, answer and cited URLs | `src/pipeline/run-prompts.ts`; tables `run_batches`, `runs`. Anthropic, Google, OpenAI and Perplexity are wired in; the demo ran Claude and Gemini. |
+| 5. Mentions and visibility per model | `src/lib/mentions.ts`; **Overview** and **Answers** |
+| 6. Re-run on demand; one failing model never loses the others | **Run** menu and per-cell re-run; every answer is stored on its own |
+| 7–8. Atomic claims, grouped across wordings and models, with counts | `src/pipeline/extract-claims.ts`, `group-claims.ts`; **Claims** (mentions per claim and model) |
+| 9. Evidence from the brand's site plus cited pages | `src/pipeline/crawl-pages.ts`, `retrieve.ts` |
+| 10. Quotes verified as verbatim substrings | `src/lib/text/`; stored as `page.text.slice(start, end)`; `npm run verify-quotes` |
+| 11. Verdict per source and overall outcome | `src/lib/verdict.ts`; the claim page |
+| 12. Needs update | `src/lib/needs-update.ts`; **Needs update** |
+| 13. Accuracy score, defined | [Scores](#scores) |
+| Bonus: mark Accurate / Inaccurate | Claims (`a` / `x`); the mark replaces the outcome in the score and in Needs update |
+| Bonus: opposite claims | Polarity: "has no free plan" denies the proposition "has a free plan" |
+| Bonus: leans confirmed / conflicting | Inconclusive outcomes carry a lean from related or lower-tier quotes |
+| Bonus: scheduled daily runs and check history | `SCHEDULE_CRON` (off by default); **Check history** on each claim page |
+| Bonus: cost per check in the UI | Each check shows its cost on the claim page; cost by step on the Overview; cost per model on **Models** |
+
+## What I skipped
+
+- **OpenAI and Perplexity in the demo run.** Both are wired in through the AI SDK, but the demo data comes from Claude and Gemini only, the keys I had.
+- **Pages rendered in the browser.** They are flagged when the fetched text is nearly empty, not rendered (no Playwright fallback).
+- **Durable jobs.** Jobs run in the app process; a restart marks running jobs as failed.
+- **Accounts.** It is a single-user local app with no sign-in, so it should not be hosted as is.
+- **Markdown for AI agents.** Some brands, Neon and Netlify among them, serve AI agents a Markdown version of their pages. The crawler reads the HTML version. See "With another week".
+
 ## Decisions
 
 1. Third-party-only evidence gives **Inconclusive with a lean**, not Confirmed, so "Confirmed" always means "the brand's own site says so". Cited pages are often where the model got the claim in the first place, so they are weak independent evidence.
@@ -201,6 +241,7 @@ Note: the prompts were added and run in three goes (4 Pricing prompts, then 6 mo
 3. **Durable jobs:** a queue (for example pg-boss on the same Postgres) instead of in-process jobs, with retries per step.
 4. **Ignore / snooze a claim** that comes back when its outcome changes, and "new since last run" on the Overview.
 5. **Accounts:** sign-in and per-team projects if the tool were shared; not needed for a local demo.
+6. **Read what AI agents read.** Neon and Netlify answer `Accept: text/markdown` with a Markdown version of their pages, which is what AI assistants fetch. Netlify's pricing page is 2.6 KB of clean Markdown with one credit cost per line, against 17.6 KB of text from the HTML. Asking for Markdown first gives the judge cleaner evidence for price claims (our crawler sends an honest user agent and only asks; it never poses as an AI bot). Next: an "AI readiness" check per project (Markdown served, `llms.txt`, AI bots allowed in `robots.txt`, pricing readable without JavaScript), and a check that the Markdown agents read says the same as the HTML people read.
 
 ## Project layout
 
