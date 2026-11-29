@@ -923,6 +923,24 @@ export function ListKeys({ children, openIndex, closeHref }: { children: ReactNo
   return <div ref={box}>{children}</div>;
 }
 
+/** Copies text to the clipboard and confirms with a toast (or says it couldn't). */
+export function CopyButton({ text, children, done = "Copied", variant = "secondary" }: { text: string; children: ReactNode; done?: string; variant?: "primary" | "secondary" }) {
+  return (
+    <button
+      type="button"
+      className={buttonClass(variant)}
+      onClick={() => {
+        navigator.clipboard.writeText(text).then(
+          () => toast(done),
+          () => toast("Couldn't copy: the browser blocked the clipboard", "error"),
+        );
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
  * A details/summary menu that behaves like a menu button: a mouse click doesn't leave a focus
  * ring (keyboard focus still shows one), and a click outside closes it.

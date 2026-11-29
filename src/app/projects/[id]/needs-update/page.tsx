@@ -18,8 +18,8 @@ async function NeedsUpdate({ params }: { params: Promise<{ id: string }> }) {
         title="Needs update"
         description={
           pages.length
-            ? `${pagesAndFacts(pages)} to update. Each page states something your authoritative page contradicts; AI engines read both. Most model mentions first.`
-            : "Brand pages that contradict your authoritative page show up here."
+            ? `${pagesAndFacts(pages)} to fix. These pages on your site say something your own deciding pages contradict, and AI answers repeat it. Fix the page, then re-check it. Most repeated first.`
+            : "Pages on your site that contradict your own deciding pages show up here, with what to change."
         }
       />
       <NeedsUpdateList projectId={p.id} pages={pages} />

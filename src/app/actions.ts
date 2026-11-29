@@ -9,10 +9,10 @@ import type { Alias, Competitor } from "@/db/schema";
 import { parseModelRef } from "@/env";
 import { tierFor } from "@/lib/authority";
 import { PAGE_TYPES, type PageType } from "@/lib/crawl/page-type";
-import { setMark } from "@/lib/queries";
+import { needsUpdateList, setMark } from "@/lib/queries";
 import { addManualPage } from "@/pipeline/crawl-pages";
 import { redetectProjectMentions } from "@/pipeline/detect-mentions";
-import { startStep, type StepName } from "@/pipeline/orchestrate";
+import { startPageRecheck, startStep, type StepName } from "@/pipeline/orchestrate";
 import { researchPrompts } from "@/pipeline/suggest-prompts";
 import { autofillFromWebsite } from "@/pipeline/autofill-project";
 import type { Change } from "@/lib/project-autofill";
@@ -197,6 +197,15 @@ export async function runStep(projectId: string, step: StepName, fd?: FormData) 
     propositionIds: propositionId ? [id.parse(propositionId)] : undefined,
     force: fd?.get("force") === "1",
   });
+  refresh();
+}
+
+/** "Re-check page" on Needs update: fetch the page again and re-check the facts it was flagged for. */
+export async function recheckPage(projectId: string, pageId: string) {
+  id.parse(projectId);
+  id.parse(pageId);
+  const propositionIds = [...new Set((await needsUpdateList(projectId)).filter((f) => f.pageId === pageId).map((f) => f.propositionId))];
+  if (propositionIds.length) await startPageRecheck(projectId, pageId, propositionIds);
   refresh();
 }
 

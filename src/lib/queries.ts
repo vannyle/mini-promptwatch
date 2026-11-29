@@ -127,6 +127,9 @@ export type FlagRow = {
   quoteId: string;
   authoritativeQuote: string | null;
   authoritativeUrl: string | null;
+  authoritativeTitle: string | null;
+  authoritativePageId: string | null;
+  authoritativePageType: string | null;
   propositionId: string;
   statement: string;
   reason: string;
@@ -153,7 +156,14 @@ export async function needsUpdateList(projectId: string): Promise<FlagRow[]> {
   const authIds = flags.map((x) => x.f.authoritativeQuoteId).filter((x): x is string => !!x);
   const auth = authIds.length
     ? await db()
-        .select({ id: schema.evidenceQuotes.id, quote: schema.evidenceQuotes.quote, url: schema.pages.url })
+        .select({
+          id: schema.evidenceQuotes.id,
+          quote: schema.evidenceQuotes.quote,
+          url: schema.pages.url,
+          title: schema.pages.title,
+          pageId: schema.pages.id,
+          pageType: schema.pages.pageType,
+        })
         .from(schema.evidenceQuotes)
         .innerJoin(schema.pages, eq(schema.evidenceQuotes.pageId, schema.pages.id))
         .where(inArray(schema.evidenceQuotes.id, authIds))
@@ -175,6 +185,9 @@ export async function needsUpdateList(projectId: string): Promise<FlagRow[]> {
         quoteId: q.id,
         authoritativeQuote: a?.quote ?? null,
         authoritativeUrl: a?.url ?? null,
+        authoritativeTitle: a?.title ?? null,
+        authoritativePageId: a?.pageId ?? null,
+        authoritativePageType: a?.pageType ?? null,
         propositionId: check.propositionId,
         statement: statementById.get(check.propositionId) ?? "",
         reason: f.reason,

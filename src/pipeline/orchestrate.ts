@@ -1,5 +1,5 @@
 import { describeExtractStats, extractClaims } from "./extract-claims";
-import { crawlProject } from "./crawl-pages";
+import { crawlProject, fetchAndStore } from "./crawl-pages";
 import { groupClaims } from "./group-claims";
 import { describeJudgeStats, judgeClaims } from "./judge-claims";
 import { type Progress, noProgress, startJob, type JobKind } from "./jobs";
@@ -73,5 +73,20 @@ export function startStep(
       case "judge_all":
         return describeJudgeStats(await judgeClaims(projectId, { all: true, progress }));
     }
+  });
+}
+
+/**
+ * After someone edits a page that Needs update flagged: fetch that page again and re-check the
+ * facts it was flagged for, so the card goes away once the page says the right thing.
+ */
+export function startPageRecheck(projectId: string, pageId: string, propositionIds: string[]) {
+  return startJob(projectId, "judge_claims", async (progress) => {
+    await progress.message("Fetching the page again");
+    const fetched = await fetchAndStore(pageId, { force: true });
+    if (fetched !== "ok" && fetched !== "not_modified") return `The page could not be fetched (${fetched.replace(/_/g, " ")}); nothing was re-checked`;
+    await progress.message("Re-checking its facts");
+    const stats = await judgeClaims(projectId, { propositionIds, progress });
+    return `Page fetched ${fetched === "ok" ? "again" : "(unchanged)"} · ${describeJudgeStats(stats)}`;
   });
 }
