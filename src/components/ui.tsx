@@ -2,9 +2,11 @@ import { ProviderLogo, SiteLogo } from "@/components/brand";
 import { hostOf, pageName, providerName, providerOf } from "@/lib/display";
 import { modelName } from "@/lib/run-errors";
 import { resolveHighlights, type HighlightRange } from "@/lib/text/highlights";
-import { ArrowLeft, Inbox, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Inbox, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { ToggleLink } from "@/components/client";
+import { buttonClass } from "@/components/button-class";
+import { pageWindow } from "@/lib/paginate";
 import type { ReactNode } from "react";
 
 export function pct(n: number | null | undefined, digits = 0): string {
@@ -332,6 +334,78 @@ export function Segmented({ items, label: aria }: { items: Array<{ href: string;
             {it.count !== undefined && <span className="tabular-nums text-subtle">{it.count}</span>}
           </ToggleLink>
         ))}
+      </div>
+    </nav>
+  );
+}
+
+/**
+ * Page links under a long list: "31–60 of 142", previous, the page numbers (with gaps when
+ * there are many) and next. On phones the numbers fold into "Page 2 of 5".
+ */
+export function Pager({
+  page,
+  pageCount,
+  from,
+  to,
+  total,
+  noun,
+  href,
+  label: aria,
+}: {
+  page: number;
+  pageCount: number;
+  from: number;
+  to: number;
+  total: number;
+  noun: string;
+  href: (page: number) => string;
+  label: string;
+}) {
+  if (pageCount <= 1) return null;
+  const step = (to: number, children: ReactNode, rel: "prev" | "next") =>
+    to < 1 || to > pageCount ? (
+      <span aria-disabled="true" className={`${buttonClass("secondary")} pointer-events-none opacity-40`}>
+        {children}
+      </span>
+    ) : (
+      <Link href={href(to)} rel={rel} className={buttonClass("secondary")}>
+        {children}
+      </Link>
+    );
+  return (
+    <nav aria-label={aria} className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
+      <span className="tabular-nums text-muted">
+        {from}–{to} of {total} {noun}
+      </span>
+      <div className="flex items-center gap-1">
+        {step(page - 1, <><ChevronLeft aria-hidden className="size-4" /> Previous</>, "prev")}
+        <span className="px-2 tabular-nums text-muted sm:hidden">
+          Page {page} of {pageCount}
+        </span>
+        <ol className="hidden items-center gap-1 sm:flex">
+          {pageWindow(page, pageCount).map((n, i) =>
+            n === "gap" ? (
+              <li key={`gap${i}`} aria-hidden className="px-1 text-subtle">
+                …
+              </li>
+            ) : (
+              <li key={n}>
+                <Link
+                  href={href(n)}
+                  aria-current={n === page ? "page" : undefined}
+                  aria-label={`Page ${n}`}
+                  className={`inline-grid h-8 min-w-8 place-items-center rounded-md px-2 tabular-nums ${
+                    n === page ? "bg-foreground font-medium text-surface" : "text-muted hover:bg-hover hover:text-foreground"
+                  }`}
+                >
+                  {n}
+                </Link>
+              </li>
+            ),
+          )}
+        </ol>
+        {step(page + 1, <>Next <ChevronRight aria-hidden className="size-4" /></>, "next")}
       </div>
     </nav>
   );

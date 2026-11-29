@@ -4,7 +4,8 @@ import { ClaimPanel } from "@/components/claim-panel";
 import { SidePanel, TriageKeys } from "@/components/client";
 import { MarkButtons } from "@/components/mark-buttons";
 import { ModelMark } from "@/components/brand";
-import { A, Empty, label, OutcomeBadge, PageHeader, Segmented } from "@/components/ui";
+import { A, Empty, label, OutcomeBadge, PageHeader, Pager, Segmented } from "@/components/ui";
+import { paginate } from "@/lib/paginate";
 import { isUuid, loadProject } from "@/lib/project";
 import { claimsWithOutcomes, type ClaimRow } from "@/lib/queries";
 
@@ -17,6 +18,7 @@ export const metadata: Metadata = { title: "Claims" };
  */
 const VIEWS = ["review", "confirmed", "conflicting", "inconclusive", "unchecked", "marked", "all"] as const;
 type View = (typeof VIEWS)[number];
+const PAGE_SIZE = 30;
 
 const VIEW_LABEL: Record<View, string> = {
   review: "Needs review",
@@ -56,19 +58,21 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
   const p = await loadProject(params);
   const sp = await searchParams;
   // `?outcome=` is the old parameter; keep old links working.
-  const asked = String(sp.view ?? sp.outcome ?? "review");
-  const view: View = (VIEWS as readonly string[]).includes(asked) ? (asked as View) : "review";
+  const askedView = String(sp.view ?? sp.outcome ?? "review");
+  const view: View = (VIEWS as readonly string[]).includes(askedView) ? (askedView as View) : "review";
   const openId = typeof sp.open === "string" && isUuid(sp.open) ? sp.open : null;
   const all = await claimsWithOutcomes(p.id);
   const base = `/projects/${p.id}/claims`;
-  const viewHref = (v: View, open?: string) => {
+  const asked = Number(sp.page ?? 1);
+  // The page stays in every link on it (open a claim, close the panel), and resets when the view changes.
+  const viewHref = (v: View, open?: string, pg = 1) => {
     const q = new URLSearchParams();
     if (v !== "review") q.set("view", v);
+    if (pg > 1) q.set("page", String(pg));
     if (open) q.set("open", open);
     const s = q.toString();
     return s ? `${base}?${s}` : base;
   };
-  const closeHref = viewHref(view);
 
   const header = (
     <PageHeader
@@ -86,6 +90,8 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
     );
 
   const claims = all.filter(inView(view)).sort((a, b) => urgency(a) - urgency(b) || b.mentions - a.mentions);
+  const paged = paginate(claims, asked, PAGE_SIZE);
+  const closeHref = viewHref(view, undefined, paged.page);
   const openRows = openId ? all.filter((c) => c.propositionId === openId) : [];
 
   // Same topic and attribute with different values: the models disagree with each other.
@@ -130,8 +136,8 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
                     </tr>
                   </thead>
                   <tbody>
-                    {claims.map((c) => {
-                      const href = viewHref(view, c.propositionId);
+                    {paged.items.map((c) => {
+                      const href = viewHref(view, c.propositionId, paged.page);
                       const disagree = disagreement(c);
                       const isOpen = c.propositionId === openId;
                       return (
@@ -186,6 +192,18 @@ async function Claims({ params, searchParams }: { params: Promise<{ id: string }
                     })}
                   </tbody>
                 </table>
+              </div>
+              <div className="mt-3">
+                <Pager
+                  page={paged.page}
+                  pageCount={paged.pageCount}
+                  from={paged.from}
+                  to={paged.to}
+                  total={paged.total}
+                  noun="claims"
+                  label="Claim pages"
+                  href={(n) => viewHref(view, undefined, n)}
+                />
               </div>
             </TriageKeys>
           )}
