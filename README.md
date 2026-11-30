@@ -24,6 +24,8 @@ The rules are under [How it works](#how-it-works), the numbers under [Results](#
 
 ### Docker (reviewers)
 
+Needs Docker with Compose v2.20 or later. The first build takes a few minutes.
+
 ```bash
 cp .env.example .env      # keys are only needed for new runs
 docker compose up --build
@@ -45,6 +47,8 @@ Prices and plan limits on these sites change; each project's Overview says when 
 If port 3000 is taken: `APP_PORT=3001 docker compose up --build`. The database isn't published on a host port, so a local Postgres on 5432 doesn't get in the way.
 
 ### Local
+
+Needs Node 22 or later and Postgres 16.
 
 ```bash
 npm ci
