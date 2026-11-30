@@ -32,7 +32,7 @@ One real run on 27 Nov 2026: **10 prompts × 2 models**, Claude Sonnet 5.5 with 
 
 | | |
 |---|---|
-| Claims | **142**: 75 Confirmed, 20 Conflicting, 47 Inconclusive |
+| Claims | **142**: 76 Confirmed, 21 Conflicting, 45 Inconclusive, as the Claims tabs show them with the 10 claims marked by hand (evidence alone: 75, 20, 47) |
 | Accuracy | **59%** of 210 claim mentions confirmed (Claude 69%, Gemini 46%), including 10 claims marked by hand |
 | Market | Netlify **#1 of 6** brands, 40% share of voice, named in 20 of 20 answers |
 | Needs update | **1 page, 4 wrong facts**: the 2024 blog post "Introducing Netlify's Free plan" still lists 100 GB bandwidth and 300 build minutes; the pricing page and docs now say 300 credits a month |
