@@ -152,7 +152,7 @@ One real run on [netlify.com](https://www.netlify.com), with **10 prompts × 2 a
 | | |
 |---|---|
 | Answers | 20 (one Claude answer timed out and was retried once) |
-| Claims | 142: **75 Confirmed**, **20 Conflicting**, 47 Inconclusive (most lean one way). Before the claim-driven re-checks: 60, 16 and 66. |
+| Claims | 142: **75 Confirmed**, **20 Conflicting**, 47 Inconclusive from the evidence (most lean one way). With the 10 claims marked by hand, the Claims tabs show 76, 21 and 45. Before the claim-driven re-checks: 60, 16 and 66. |
 | Accuracy | **59%**: 123 of 210 claim mentions confirmed (Claude 69%, Gemini 46%), counting the 10 claims marked by hand (a mark replaces the evidence outcome). Evidence alone: 58%, 121 of 210 (Claude 67%, Gemini 46%). Before the re-checks: 46% (Claude 52%, Gemini 39%). |
 | Market | Netlify **#1 of 6** tracked brands, **40% share of voice**, named in 20 of 20 answers, average position 1.4; Vercel is second (20%) and comes first on the head-to-head and "alternatives to Vercel" prompts |
 | Needs update | 1 page, 4 wrong facts: Netlify's Nov 2024 blog post "Introducing Netlify's Free plan" still says, in the present tense, "Each month receives 100 GB bandwidth, 300 build minutes, 125,000 function and 1 million edge function invocations…". The pricing page and docs now say the Free plan is 300 credits a month ("build minutes no longer calculated"). It affects 15 model mentions. |
