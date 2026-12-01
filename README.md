@@ -57,20 +57,58 @@ More: [full overview](docs/screenshots/01-overview.png) · [answers](docs/screen
 
 ## Architecture
 
+```mermaid
+flowchart TD
+    subgraph SETUP["Set up"]
+        A["Create project<br/>brand, website, aliases, competitors"]
+        B["Add prompts<br/>questions a buyer would ask"]
+        A --> B
+    end
+
+    subgraph TRACK["Tracker and claims"]
+        C["Run prompts<br/>each prompt x each model<br/>run-prompts.ts"]:::model
+        D["Detect mentions<br/>visibility, share of voice<br/>mentions.ts"]
+        E["Extract claims<br/>one fact per claim<br/>extract-claims.ts"]:::model
+        F["Group claims<br/>same, opposite or new<br/>group-claims.ts"]:::model
+        C --> D --> E --> F
+    end
+
+    subgraph EVID["Evidence"]
+        G["Crawl pages<br/>sitemap + cited URLs<br/>crawl-pages.ts"]
+        H["Text and chunks<br/>HTML to text, 5-sentence chunks<br/>html-to-text.ts, chunks.ts"]
+        I["Retrieve<br/>full-text search, 10 pages, 3 chunks each<br/>retrieve.ts"]
+        G --> H --> I
+    end
+
+    subgraph CHECK["The check"]
+        J["Judge call<br/>quotes + labels only<br/>judge-claims.ts"]:::model
+        K["Verify quotes<br/>exact, tidied, near match<br/>verify-quote.ts"]
+        L["Verdict per page<br/>supports, contradicts, mixed"]
+        M["Outcome per claim<br/>Confirmed, Conflicting, Inconclusive<br/>verdict.ts"]
+        J --> K --> L --> M
+    end
+
+    subgraph ACT["Act"]
+        N["Needs update<br/>brand pages that are now wrong<br/>needs-update.ts"]
+        O["Accuracy score<br/>confirmed mentions / all mentions<br/>score.ts"]
+        P["User marks a claim<br/>Accurate or Inaccurate"]
+    end
+
+    B --> C
+    F -- "facts to check" --> I
+    B -. "website" .-> G
+    C -. "cited URLs" .-> G
+    I -- "excerpts" --> J
+    K -. "rejected quotes are dropped" .-> X(("discard"))
+    M --> N
+    M --> O
+    P -. "overrides the outcome" .-> N
+    P -. "overrides the outcome" .-> O
+
+    classDef model fill:#e5edfc,stroke:#1f5fd1,stroke-width:2px,color:#16202e;
 ```
-prompts × models ─► answers + cited URLs ─► brand mentions ─► visibility
-                         │
-                         ▼
-             extract claims (LLM) ─► group duplicates (LLM) ─► claims
-                         │
-brand site ─► sitemap ─► fetch pages ─► text, date, page type
-                         │
-                         ▼
-   find pages (Postgres full-text) ─► judge (LLM: quotes + labels)
-                         │
-                         ▼
-   verify quotes ─► verdict per source ─► outcome ─► Needs update ─► score
-```
+
+Blue boxes call a model; everything else is plain code.
 
 Every step stores its results, so one model failing never loses the others and a re-run never duplicates data. Every model call goes through one wrapper (`src/lib/llm/call.ts`) that validates the output with Zod, retries, and logs tokens and cost.
 
